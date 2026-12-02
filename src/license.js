@@ -220,13 +220,13 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", a
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || t("授权已被服务端拒绝或设备数已达上限", "The server rejected this license or the device limit has been reached")
+          reason: t(cloudResult?.reason ?? "", cloudResult?.reasonEn ?? cloudResult?.reason ?? "") || t("授权已被服务端拒绝或设备数已达上限", "The server rejected this license or the device limit has been reached")
         };
       }
 
       // 2. 服务端明确批准（200 OK 且 valid: true）
       if (res.status === 200 && cloudResult && cloudResult.valid === true) {
-        return { valid: true, payload, message: cloudResult.message, source: "online" };
+        return { valid: true, payload, message: (t(cloudResult.message ?? "", cloudResult.messageEn ?? cloudResult.message ?? "") || cloudResult.message), source: "online" };
       }
 
       // 其余情况（404/408/429/5xx、网关故障等）均视为服务不可用，降级离线可用

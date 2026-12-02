@@ -288,11 +288,11 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", a
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || t("\u6388\u6743\u5DF2\u88AB\u670D\u52A1\u7AEF\u62D2\u7EDD\u6216\u8BBE\u5907\u6570\u5DF2\u8FBE\u4E0A\u9650", "The server rejected this license or the device limit has been reached")
+          reason: t(cloudResult?.reason ?? "", cloudResult?.reasonEn ?? cloudResult?.reason ?? "") || t("\u6388\u6743\u5DF2\u88AB\u670D\u52A1\u7AEF\u62D2\u7EDD\u6216\u8BBE\u5907\u6570\u5DF2\u8FBE\u4E0A\u9650", "The server rejected this license or the device limit has been reached")
         };
       }
       if (res.status === 200 && cloudResult && cloudResult.valid === true) {
-        return { valid: true, payload, message: cloudResult.message, source: "online" };
+        return { valid: true, payload, message: t(cloudResult.message ?? "", cloudResult.messageEn ?? cloudResult.message ?? "") || cloudResult.message, source: "online" };
       }
       if (res.status >= 400) {
         console.warn(`[Crisp Visual] License server unavailable (status ${res.status}), offline fallback`);
