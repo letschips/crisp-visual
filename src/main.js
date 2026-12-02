@@ -10,6 +10,7 @@ import { CrispVisualSettingTab } from './settings-tab.js';
 import { CrispVisualView } from './view/gallery-view.js';
 import { findTargetEditor } from './view/editor-target.js';
 import { MasonryGrid } from './view/masonry.js';
+import { t } from './i18n.js';
 
 export default class CrispVisualPlugin extends Plugin {
 
@@ -24,11 +25,11 @@ export default class CrispVisualPlugin extends Plugin {
     if (raw !== undefined) return;
     const result = await preserveUnreadableData(this.app?.vault?.adapter, `${this.manifest?.dir}/data.json`);
     if (result.state === "preserved") {
-      new Notice(`Crisp Visual 的设置文件无法读取，已备份为 ${result.backupPath.split("/").pop()} 并恢复默认设置。`, 12000);
+      new Notice(t(`Crisp Visual 的设置文件无法读取，已备份为 ${result.backupPath.split("/").pop()} 并恢复默认设置。`, `Crisp Visual could not read its settings file. It was backed up as ${result.backupPath.split("/").pop()} and defaults were restored.`), 12000);
     } else if (result.state === "failed") {
       this.dataWriteBlocked = true;
       console.error("Crisp Visual could not back up unreadable data.json", result.error);
-      new Notice("Crisp Visual 的设置文件无法读取，也无法备份。为保护原文件，本次运行不会保存设置。", 0);
+      new Notice(t("Crisp Visual 的设置文件无法读取，也无法备份。为保护原文件，本次运行不会保存设置。", "Crisp Visual could not read or back up its settings file. To protect the original file, settings will not be saved this session."), 0);
     }
   }
 
@@ -45,13 +46,13 @@ export default class CrispVisualPlugin extends Plugin {
 
     this.addCommand({
       id: 'open-crisp-visual-gallery',
-      name: '打开视觉资产画廊',
+      name: t('打开视觉资产画廊', 'Open visual asset gallery'),
       callback: () => this.activateView()
     });
 
     this.addCommand({
       id: 'crisp-visual-paste-clipboard',
-      name: '从系统剪贴板快速导入图片素材',
+      name: t('从系统剪贴板快速导入图片素材', 'Import image from clipboard'),
       callback: async () => {
         const view = await this.activateView();
         await view?.importFromClipboard?.();

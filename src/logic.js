@@ -1,5 +1,6 @@
 // Pure helpers: no Obsidian, no file system. Covered directly by tests/logic.test.js.
 import { pathToFileURL } from 'url';
+import { t } from './i18n.js';
 
 export function classifyRGB(r, g, b) {
   const max = Math.max(r, g, b);
@@ -88,21 +89,21 @@ export function matchesRatioFilter(item, selectedRatio) {
 // Filter choices shown in the filter panel. Values are the persisted filter keys.
 export const FILTER_GROUPS = [
   {
-    key: 'color', label: '颜色', options: [
-      ['red', '红色', '#e5484d'], ['orange', '橙色', '#f76b15'], ['yellow', '黄色', '#ffc53d'],
-      ['green', '绿色', '#30a46c'], ['cyan', '青色', '#05a2c2'], ['blue', '蓝色', '#0090ff'],
-      ['purple', '紫色', '#8e4ec6'], ['dark', '深色', '#1c1c1e'], ['light', '浅色', '#f2f2f7'],
-      ['gray', '灰色', '#8e8e93']
+    key: 'color', label: t('颜色', 'Color'), options: [
+      ['red', t('红色', 'Red'), '#e5484d'], ['orange', t('橙色', 'Orange'), '#f76b15'], ['yellow', t('黄色', 'Yellow'), '#ffc53d'],
+      ['green', t('绿色', 'Green'), '#30a46c'], ['cyan', t('青色', 'Cyan'), '#05a2c2'], ['blue', t('蓝色', 'Blue'), '#0090ff'],
+      ['purple', t('紫色', 'Purple'), '#8e4ec6'], ['dark', t('深色', 'Dark'), '#1c1c1e'], ['light', t('浅色', 'Light'), '#f2f2f7'],
+      ['gray', t('灰色', 'Gray'), '#8e8e93']
     ]
   },
   {
-    key: 'ratio', label: '比例', options: [
+    key: 'ratio', label: t('比例', 'Ratio'), options: [
       ['1:1', '1:1'], ['3:4', '3:4'], ['4:3', '4:3'], ['9:16', '9:16'], ['16:9', '16:9'],
-      ['banner', '横幅'], ['long', '长图'], ['other', '其他']
+      ['banner', t('横幅', 'Banner')], ['long', t('长图', 'Tall')], ['other', t('其他', 'Other')]
     ]
   },
-  { key: 'star', label: '评分', options: [['3', '3 星以上'], ['4', '4 星以上'], ['5', '5 星']] },
-  { key: 'format', label: '格式', options: [['png', 'PNG'], ['jpg', 'JPG'], ['gif', 'GIF'], ['svg', 'SVG'], ['webp', 'WEBP']] }
+  { key: 'star', label: t('评分', 'Rating'), options: [['3', t('3 星以上', '3+ stars')], ['4', t('4 星以上', '4+ stars')], ['5', t('5 星', '5 stars')]] },
+  { key: 'format', label: t('格式', 'Format'), options: [['png', 'PNG'], ['jpg', 'JPG'], ['gif', 'GIF'], ['svg', 'SVG'], ['webp', 'WEBP']] }
 ];
 
 export function emptyFilters() {

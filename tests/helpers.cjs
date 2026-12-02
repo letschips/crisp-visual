@@ -99,9 +99,10 @@ function obsidianStub() {
 // Test-only hook into the module-private license state.
 const ENTITLE_SUFFIX = 'module.exports.__entitle = (target, on = true) => { const manager = visualLicenseManagerFor(target); setVisualLicense(manager, on ? { valid: true, payload: { product: "Crisp Suite", features: ["all"] } } : { valid: false }); return target; };';
 
-function loadPlugin(suffix = '') {
+function loadPlugin(suffix = '', { language } = {}) {
   const pluginPath = path.resolve(__dirname, '..', 'main.js');
   const stub = obsidianStub();
+  if (language !== undefined) stub.getLanguage = () => language;
   const originalLoad = Module._load;
   Module._load = function (request, parent, isMain) {
     if (request === 'obsidian') return stub;

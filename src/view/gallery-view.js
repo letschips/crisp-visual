@@ -19,6 +19,7 @@ import {
   CRISP_VISUAL_SVG, ICON_ALL_ASSETS, ICON_GRAYSCALE, ICON_INSERT_NOTE, ICON_OPEN_EAGLE,
   ICON_PASTE, ICON_REFRESH, ICON_SHUFFLE, ICON_SIDEBAR
 } from '../icons.js';
+import { t } from '../i18n.js';
 
 const DRAG_TYPE = 'application/x-crisp-visual';
 const NARROW_WIDTH = 560;
@@ -27,7 +28,7 @@ const DENSITY_ICONS = {
   standard: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>',
   large: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>'
 };
-const DENSITY_LABELS = { compact: '小图', standard: '中图', large: '大图' };
+const DENSITY_LABELS = { compact: t('小图', 'Small'), standard: t('中图', 'Medium'), large: t('大图', 'Large') };
 
 function isEditable(target) {
   return Boolean(target?.closest?.('input, textarea, [contenteditable="true"]'));
@@ -188,9 +189,9 @@ export class CrispVisualView extends ItemView {
     container.addClass('crisp-visual-container');
     const card = container.createDiv({ cls: 'crisp-visual-locked' });
     card.innerHTML = CRISP_VISUAL_SVG;
-    card.createEl('h3', { text: 'Crisp Visual 未激活' });
-    card.createEl('p', { text: '激活后可以浏览、搜索和导入素材。素材文件仍在你的素材库里，不受影响。' });
-    const button = card.createEl('button', { text: '输入授权码', cls: 'mod-cta' });
+    card.createEl('h3', { text: t('Crisp Visual 未激活', 'Crisp Visual is not activated') });
+    card.createEl('p', { text: t('激活后可以浏览、搜索和导入素材。素材文件仍在你的素材库里，不受影响。', 'Activate to browse, search and import assets. Your asset files stay in your library, unaffected.') });
+    const button = card.createEl('button', { text: t('输入授权码', 'Enter license key'), cls: 'mod-cta' });
     button.addEventListener('click', () => {
       new CrispVisualActivationModal(this.app, this.plugin, () => this.refresh()).open();
     });
@@ -242,7 +243,7 @@ export class CrispVisualView extends ItemView {
 
     this.iconButton(bar, {
       svg: ICON_SIDEBAR,
-      label: '目录',
+      label: t('目录', 'Folders'),
       cls: 'crisp-visual-sidebar-toggle',
       onClick: () => {
         this.sidebarCollapsed = this.sidebarVisible();
@@ -255,7 +256,7 @@ export class CrispVisualView extends ItemView {
     this.scopeChipEl = search.createDiv({ cls: 'crisp-visual-scope-chip' });
     this.searchInput = search.createEl('input', {
       type: 'search',
-      attr: { placeholder: '搜索名称、标签、文字', spellcheck: 'false' }
+      attr: { placeholder: t('搜索名称、标签、文字', 'Search name, tag, text'), spellcheck: 'false' }
     });
     this.searchInput.value = this.filters.query;
     this.searchInput.addEventListener('input', () => {
@@ -273,7 +274,7 @@ export class CrispVisualView extends ItemView {
     const tools = bar.createDiv({ cls: 'crisp-visual-tools' });
     this.filterButton = this.iconButton(tools, {
       icon: 'sliders-horizontal',
-      label: '筛选',
+      label: t('筛选', 'Filter'),
       cls: 'crisp-visual-filter-toggle',
       onClick: () => {
         this.filterPanelOpen = !this.filterPanelOpen;
@@ -283,10 +284,10 @@ export class CrispVisualView extends ItemView {
     });
     this.filterBadge = this.filterButton.createSpan({ cls: 'crisp-visual-badge-count' });
 
-    this.iconButton(tools, { svg: ICON_PASTE, label: '从剪贴板导入', onClick: () => this.importFromClipboard() });
+    this.iconButton(tools, { svg: ICON_PASTE, label: t('从剪贴板导入', 'Import from clipboard'), onClick: () => this.importFromClipboard() });
     const gray = this.iconButton(tools, {
       svg: ICON_GRAYSCALE,
-      label: '黑白',
+      label: t('黑白', 'Grayscale'),
       cls: this.grayscale ? 'is-active' : '',
       onClick: () => {
         this.grayscale = !this.grayscale;
@@ -296,7 +297,7 @@ export class CrispVisualView extends ItemView {
     });
     const shuffleBtn = this.iconButton(tools, {
       svg: ICON_SHUFFLE,
-      label: '随机顺序',
+      label: t('随机顺序', 'Shuffle'),
       cls: this.shuffled ? 'is-active' : '',
       onClick: () => {
         this.shuffled = this.shuffled ? null : shuffle(this.items);
@@ -304,7 +305,7 @@ export class CrispVisualView extends ItemView {
         this.setFilter({});
       }
     });
-    this.iconButton(tools, { svg: ICON_REFRESH, label: '重新扫描', onClick: () => this.refresh() });
+    this.iconButton(tools, { svg: ICON_REFRESH, label: t('重新扫描', 'Rescan'), onClick: () => this.refresh() });
 
     const density = tools.createDiv({ cls: 'crisp-visual-segmented', attr: { role: 'radiogroup' } });
     for (const mode of ['compact', 'standard', 'large']) {
@@ -343,12 +344,12 @@ export class CrispVisualView extends ItemView {
     chip.empty();
     let label = '';
     if (this.filters.tag) label = `#${this.filters.tag}`;
-    else if (this.filters.folderId === 'uncategorized') label = '未分类';
+    else if (this.filters.folderId === 'uncategorized') label = t('未分类', 'Uncategorized');
     else if (this.filters.folderId !== 'all') label = this.scanner.folderMap.get(this.filters.folderId)?.name || '';
     chip.toggleClass('is-hidden', !label);
     if (!label) return;
     chip.createSpan({ text: label });
-    const clear = chip.createEl('button', { attr: { 'aria-label': '移除' } });
+    const clear = chip.createEl('button', { attr: { 'aria-label': t('移除', 'Remove') } });
     setIcon(clear, 'x');
     clear.addEventListener('click', () => this.setFilter({ folderId: 'all', tag: null }, { sidebar: true }));
   }
@@ -382,7 +383,7 @@ export class CrispVisualView extends ItemView {
       }
     }
     if (countPanelFilters(this.filters)) {
-      const clear = panel.createEl('button', { cls: 'crisp-visual-text-btn crisp-visual-filter-clear', text: '清除筛选' });
+      const clear = panel.createEl('button', { cls: 'crisp-visual-text-btn crisp-visual-filter-clear', text: t('清除筛选', 'Clear filters') });
       clear.addEventListener('click', () => {
         this.setFilter({ color: 'all', ratio: 'all', star: 'all', format: 'all' });
         this.renderFilterPanel();
@@ -430,13 +431,13 @@ export class CrispVisualView extends ItemView {
     const f = this.filters;
 
     this.navRow(sidebar, {
-      label: '全部素材', count: this.items.length, svg: ICON_ALL_ASSETS,
+      label: t('全部素材', 'All assets'), count: this.items.length, svg: ICON_ALL_ASSETS,
       active: f.folderId === 'all' && !f.tag,
       onClick: () => this.selectScope({ folderId: 'all', tag: null })
     });
     if (this.counts.uncategorized > 0) {
       this.navRow(sidebar, {
-        label: '未分类', count: this.counts.uncategorized,
+        label: t('未分类', 'Uncategorized'), count: this.counts.uncategorized,
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
         active: f.folderId === 'uncategorized',
         onClick: () => this.selectScope({ folderId: 'uncategorized', tag: null })
@@ -444,7 +445,7 @@ export class CrispVisualView extends ItemView {
     }
 
     if (this.scanner.folders.length) {
-      sidebar.createDiv({ cls: 'crisp-visual-nav-heading', text: '目录' });
+      sidebar.createDiv({ cls: 'crisp-visual-nav-heading', text: t('目录', 'Folders') });
       const walk = (list, depth) => {
         for (const folder of list) {
           const hasChildren = Array.isArray(folder.children) && folder.children.length > 0;
@@ -474,7 +475,7 @@ export class CrispVisualView extends ItemView {
     }
 
     if (this.counts.tags.size) {
-      sidebar.createDiv({ cls: 'crisp-visual-nav-heading', text: '标签' });
+      sidebar.createDiv({ cls: 'crisp-visual-nav-heading', text: t('标签', 'Tags') });
       const tags = [...this.counts.tags.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       for (const [tag, count] of tags) {
         const { left } = this.navRow(sidebar, {
@@ -506,17 +507,17 @@ export class CrispVisualView extends ItemView {
       gallery.empty();
       const empty = gallery.createDiv({ cls: 'crisp-visual-empty' });
       if (this.loading) {
-        empty.createDiv({ cls: 'crisp-visual-empty-title', text: '正在读取素材库…' });
+        empty.createDiv({ cls: 'crisp-visual-empty-title', text: t('正在读取素材库…', 'Reading asset library…') });
         return;
       }
       if (!this.items.length) {
-        empty.createDiv({ cls: 'crisp-visual-empty-title', text: '素材库是空的' });
-        empty.createDiv({ cls: 'crisp-visual-empty-hint', text: '在这里粘贴或拖入图片即可导入。' });
+        empty.createDiv({ cls: 'crisp-visual-empty-title', text: t('素材库是空的', 'The asset library is empty') });
+        empty.createDiv({ cls: 'crisp-visual-empty-hint', text: t('在这里粘贴或拖入图片即可导入。', 'Paste or drop images here to import them.') });
         return;
       }
-      empty.createDiv({ cls: 'crisp-visual-empty-title', text: '没有符合条件的素材' });
+      empty.createDiv({ cls: 'crisp-visual-empty-title', text: t('没有符合条件的素材', 'No matching assets') });
       if (hasAnyFilter(this.filters)) {
-        const reset = empty.createEl('button', { cls: 'mod-cta', text: '清除全部筛选' });
+        const reset = empty.createEl('button', { cls: 'mod-cta', text: t('清除全部筛选', 'Clear all filters') });
         reset.addEventListener('click', () => this.resetFilters());
       }
       return;
@@ -533,21 +534,21 @@ export class CrispVisualView extends ItemView {
   renderSetup(gallery) {
     const empty = gallery.createDiv({ cls: 'crisp-visual-empty' });
     empty.createDiv({ cls: 'crisp-visual-empty-icon' }).innerHTML = ICON_ALL_ASSETS;
-    empty.createDiv({ cls: 'crisp-visual-empty-title', text: '连接 Eagle 素材库' });
+    empty.createDiv({ cls: 'crisp-visual-empty-title', text: t('连接 Eagle 素材库', 'Connect an Eagle library') });
     const actions = empty.createDiv({ cls: 'crisp-visual-empty-actions' });
-    const detect = actions.createEl('button', { cls: 'mod-cta', text: '自动查找' });
+    const detect = actions.createEl('button', { cls: 'mod-cta', text: t('自动查找', 'Auto-detect') });
     detect.addEventListener('click', async () => {
       const found = discoverEagleLibraryPath(this.app);
       if (!found) {
-        new Notice('没有找到 Eagle 素材库，请在设置里填写路径');
+        new Notice(t('没有找到 Eagle 素材库，请在设置里填写路径', 'No Eagle library found. Enter the path in settings'));
         return;
       }
       this.plugin.settings.mediaRoot = found;
       await this.plugin.saveSettings();
-      new Notice(`已连接素材库：${path.basename(path.dirname(found))}`);
+      new Notice(t(`已连接素材库：${path.basename(path.dirname(found))}`, `Connected to library: ${path.basename(path.dirname(found))}`));
       await this.refresh();
     });
-    const settings = actions.createEl('button', { text: '打开设置' });
+    const settings = actions.createEl('button', { text: t('打开设置', 'Open settings') });
     settings.addEventListener('click', () => {
       this.app.setting?.open?.();
       this.app.setting?.openTabById?.(this.plugin.manifest.id);
@@ -570,8 +571,8 @@ export class CrispVisualView extends ItemView {
 
     const actions = frame.createDiv({ cls: 'crisp-visual-card-actions' });
     for (const [svg, label, run] of [
-      [ICON_INSERT_NOTE, '插入到笔记', () => this.insertToNote(item)],
-      [ICON_OPEN_EAGLE, '在 Eagle 中打开', () => window.open(item.eagleUri)]
+      [ICON_INSERT_NOTE, t('插入到笔记', 'Insert into note'), () => this.insertToNote(item)],
+      [ICON_OPEN_EAGLE, t('在 Eagle 中打开', 'Open in Eagle'), () => window.open(item.eagleUri)]
     ]) {
       const btn = actions.createEl('button', { cls: 'crisp-visual-card-action', attr: { 'aria-label': label, 'data-tooltip-position': 'top' } });
       btn.innerHTML = svg;
@@ -612,7 +613,7 @@ export class CrispVisualView extends ItemView {
 
   insertSyntax(item) {
     if (!visualEntitled(this.plugin)) {
-      new Notice('请先激活 Crisp Visual');
+      new Notice(t('请先激活 Crisp Visual', 'Activate Crisp Visual first'));
       return '';
     }
     return buildInsertSyntax(item, this.plugin.settings.insertFormat);
@@ -625,11 +626,11 @@ export class CrispVisualView extends ItemView {
     const target = findTargetEditor(this.app);
     if (target) {
       target.editor.replaceSelection(`\n${syntax}\n`);
-      new Notice(target.file ? `已插入到「${target.file.basename}」` : '已插入到笔记');
+      new Notice(target.file ? t(`已插入到「${target.file.basename}」`, `Inserted into "${target.file.basename}"`) : t('已插入到笔记', 'Inserted into note'));
       return true;
     }
     void navigator.clipboard.writeText(syntax);
-    new Notice('没有打开的笔记，已复制 Markdown');
+    new Notice(t('没有打开的笔记，已复制 Markdown', 'No note is open. Markdown copied'));
     return true;
   }
 
@@ -640,24 +641,24 @@ export class CrispVisualView extends ItemView {
 
   showContextMenu(event, item) {
     const menu = new Menu();
-    menu.addItem(i => i.setTitle('插入到笔记').setIcon('image-plus').onClick(() => this.insertToNote(item)));
-    menu.addItem(i => i.setTitle('写入当前笔记属性').setIcon('pin').onClick(() => this.bindToActiveNote(item)));
+    menu.addItem(i => i.setTitle(t('插入到笔记', 'Insert into note')).setIcon('image-plus').onClick(() => this.insertToNote(item)));
+    menu.addItem(i => i.setTitle(t('写入当前笔记属性', 'Write to active note properties')).setIcon('pin').onClick(() => this.bindToActiveNote(item)));
     if (ocrSupported()) {
-      menu.addItem(i => i.setTitle(item.ocrText ? '重新识别文字' : '识别文字').setIcon('scan-text').onClick(() => this.recognize(item)));
+      menu.addItem(i => i.setTitle(item.ocrText ? t('重新识别文字', 'Recognize text again') : t('识别文字', 'Recognize text')).setIcon('scan-text').onClick(() => this.recognize(item)));
     }
     menu.addSeparator();
-    menu.addItem(i => i.setTitle('复制 Markdown').setIcon('link').onClick(() => {
+    menu.addItem(i => i.setTitle(t('复制 Markdown', 'Copy Markdown')).setIcon('link').onClick(() => {
       const syntax = this.insertSyntax(item);
-      if (syntax) void this.copyText(syntax, '已复制 Markdown');
+      if (syntax) void this.copyText(syntax, t('已复制 Markdown', 'Markdown copied'));
     }));
-    menu.addItem(i => i.setTitle('复制 Eagle 链接').setIcon('external-link').onClick(() => {
-      if (this.insertSyntax(item)) void this.copyText(item.eagleUri, '已复制 Eagle 链接');
+    menu.addItem(i => i.setTitle(t('复制 Eagle 链接', 'Copy Eagle link')).setIcon('external-link').onClick(() => {
+      if (this.insertSyntax(item)) void this.copyText(item.eagleUri, t('已复制 Eagle 链接', 'Eagle link copied'));
     }));
     if (this.anksRawAvailable()) {
-      menu.addItem(i => i.setTitle('生成 RAW 卡片').setIcon('file-plus').onClick(() => this.createRawCard(item)));
+      menu.addItem(i => i.setTitle(t('生成 RAW 卡片', 'Create RAW card')).setIcon('file-plus').onClick(() => this.createRawCard(item)));
     }
     menu.addSeparator();
-    menu.addItem(i => i.setTitle(Platform.isMacOS ? '在访达中显示' : '在文件夹中显示').setIcon('folder').onClick(() => {
+    menu.addItem(i => i.setTitle(Platform.isMacOS ? t('在访达中显示', 'Reveal in Finder') : t('在文件夹中显示', 'Show in folder')).setIcon('folder').onClick(() => {
       require('electron').shell.showItemInFolder(item.filePath);
     }));
     menu.showAtMouseEvent(event);
@@ -667,7 +668,7 @@ export class CrispVisualView extends ItemView {
     if (!visualEntitled(this.plugin)) return false;
     const ok = await this.scanner.updateItemStar(item, star);
     if (!ok) {
-      new Notice('评分没有保存，素材的 metadata.json 无法写入');
+      new Notice(t('评分没有保存，素材的 metadata.json 无法写入', 'Rating not saved: the asset metadata.json could not be written'));
       return false;
     }
     this.applyFilters();
@@ -678,9 +679,9 @@ export class CrispVisualView extends ItemView {
   async recognize(item) {
     if (!visualEntitled(this.plugin)) return null;
     const text = await this.scanner.runOCR(item);
-    if (text === null) new Notice('文字识别不可用');
-    else if (!text) new Notice('没有识别到文字');
-    else new Notice(`已识别 ${text.length} 个字`);
+    if (text === null) new Notice(t('文字识别不可用', 'Text recognition is unavailable'));
+    else if (!text) new Notice(t('没有识别到文字', 'No text recognized'));
+    else new Notice(t(`已识别 ${text.length} 个字`, `Recognized ${text.length} character(s)`));
     return text;
   }
 
@@ -688,18 +689,18 @@ export class CrispVisualView extends ItemView {
     if (!visualEntitled(this.plugin)) return;
     const file = findTargetEditor(this.app)?.file || this.app.workspace.getActiveFile();
     if (!file) {
-      new Notice('请先打开一篇笔记');
+      new Notice(t('请先打开一篇笔记', 'Open a note first'));
       return;
     }
     try {
       let added = false;
       await this.app.fileManager.processFrontMatter(file, frontmatter => {
-        if (!visualEntitled(this.plugin)) throw new Error('授权已失效，未修改笔记');
+        if (!visualEntitled(this.plugin)) throw new Error(t('授权已失效，未修改笔记', 'License is no longer valid. The note was not changed'));
         added = upsertEagleItem(frontmatter, item);
       });
-      new Notice(added ? `已写入「${file.basename}」的 eagle 属性` : `「${file.basename}」已包含这张素材`);
+      new Notice(added ? t(`已写入「${file.basename}」的 eagle 属性`, `Wrote eagle property to "${file.basename}"`) : t(`「${file.basename}」已包含这张素材`, `"${file.basename}" already contains this asset`));
     } catch (e) {
-      new Notice(`写入失败：${e.message}`);
+      new Notice(t(`写入失败：${e.message}`, `Write failed: ${e.message}`));
     }
   }
 
@@ -708,10 +709,10 @@ export class CrispVisualView extends ItemView {
     const cardId = rawCardId(item);
     try {
       const result = await createVaultFileIfMissing(this.app.vault, `${ANKS_RAW_INBOX}/${cardId}.md`, buildRawCardContent(item));
-      new Notice(result.created ? `已生成 ${cardId}` : `${cardId} 已存在，未覆盖`);
+      new Notice(result.created ? t(`已生成 ${cardId}`, `Created ${cardId}`) : t(`${cardId} 已存在，未覆盖`, `${cardId} already exists and was not overwritten`));
       await this.app.workspace.getLeaf('tab').openFile(result.file);
     } catch (err) {
-      new Notice(`生成卡片失败：${err.message}`);
+      new Notice(t(`生成卡片失败：${err.message}`, `Failed to create card: ${err.message}`));
     }
   }
 
@@ -723,7 +724,7 @@ export class CrispVisualView extends ItemView {
       return;
     }
     if (!this.mediaRootReady()) {
-      new Notice('请先连接 Eagle 素材库');
+      new Notice(t('请先连接 Eagle 素材库', 'Connect an Eagle library first'));
       return;
     }
     const imported = [];
@@ -731,11 +732,11 @@ export class CrispVisualView extends ItemView {
       try {
         imported.push(await this.scanner.ingestBuffer(image.buffer, image.name, this.filters.folderId, image.ext));
       } catch (err) {
-        new Notice(`导入失败：${err.message}`);
+        new Notice(t(`导入失败：${err.message}`, `Import failed: ${err.message}`));
       }
     }
     if (!imported.length) return;
-    new Notice(imported.length === 1 ? `已导入「${imported[0].name}」` : `已导入 ${imported.length} 张图片`);
+    new Notice(imported.length === 1 ? t(`已导入「${imported[0].name}」`, `Imported "${imported[0].name}"`) : t(`已导入 ${imported.length} 张图片`, `Imported ${imported.length} images`));
     await this.refresh(true);
     if (ocrSupported()) {
       for (const result of imported) {
@@ -748,7 +749,7 @@ export class CrispVisualView extends ItemView {
   async importFromClipboard() {
     const image = await readClipboardImage();
     if (!image) {
-      new Notice('剪贴板里没有图片');
+      new Notice(t('剪贴板里没有图片', 'No image in the clipboard'));
       return;
     }
     await this.ingest([{ ...image, name: '' }]);

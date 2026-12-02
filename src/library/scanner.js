@@ -6,6 +6,7 @@ import { getOcrBinaryPath, normalizeEaglePath } from './paths.js';
 import { buildItem, indexFolders, updateMetadata, writeJsonAtomic } from './eagle.js';
 import { getImageDimensionsFromBuffer, sniffImageExt } from './images.js';
 import { ensureOcrBinary, recognizeText } from './ocr.js';
+import { t } from '../i18n.js';
 
 const SCAN_CONCURRENCY = 24;
 
@@ -156,10 +157,10 @@ export class MediaScanner {
   async ingestBuffer(buffer, name, folderId = null, ext = 'png') {
     // Guard the write boundary too: entitlement can be revoked while clipboard reads are pending.
     if (!visualEntitled(this.plugin)) {
-      throw new Error('请先激活 Crisp Visual 后再导入素材');
+      throw new Error(t('请先激活 Crisp Visual 后再导入素材', 'Activate Crisp Visual before importing assets'));
     }
     const rootPath = this.rootPath();
-    if (!rootPath || !fs.existsSync(rootPath)) throw new Error('还没有设置素材库');
+    if (!rootPath || !fs.existsSync(rootPath)) throw new Error(t('还没有设置素材库', 'No asset library set'));
     const realExt = sniffImageExt(buffer) || String(ext || 'png').toLowerCase();
     const id = generateEagleId();
     const infoDir = path.join(rootPath, `${id}.info`);

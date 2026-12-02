@@ -90,6 +90,21 @@ var ICON_SIDEBAR = `<svg viewBox="1.5 4.5 21 15" fill="none" stroke="currentColo
 var import_obsidian = require("obsidian");
 var import_fs = __toESM(require("fs"));
 var import_path = __toESM(require("path"));
+
+// src/i18n.js
+var obsidian = __toESM(require("obsidian"));
+var UI_ZH = (() => {
+  try {
+    const getLanguage2 = obsidian.getLanguage;
+    if (typeof getLanguage2 === "function") return /^zh\b/i.test(getLanguage2() || "en");
+    return /^zh\b/i.test(window.localStorage.getItem("language") || "en");
+  } catch (_) {
+    return true;
+  }
+})();
+var t = (zh, en) => UI_ZH ? zh : en;
+
+// src/license.js
 var CRISP_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAiz41HIDpD59SH3DjKnovUO+EEhTJXjvmiug/ev9t4ZQ=
 -----END PUBLIC KEY-----`;
@@ -145,7 +160,7 @@ function visualSubtleTrusted() {
 async function importEd25519PublicKey(pem) {
   const subtle = VISUAL_SUBTLE;
   if (!subtle) {
-    throw new Error("\u5F53\u524D Obsidian \u73AF\u5883\u4E0D\u652F\u6301 WebCrypto Ed25519");
+    throw new Error(t("\u5F53\u524D Obsidian \u73AF\u5883\u4E0D\u652F\u6301 WebCrypto Ed25519", "WebCrypto Ed25519 is not supported in this Obsidian environment"));
   }
   const pemContents = pem.replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "").replace(/\s/g, "");
   const der = base64UrlToUint8Array(pemContents);
@@ -210,33 +225,33 @@ async function discoverVaultCrispLicense(app) {
 }
 async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", app = null, windowObj = window, options = {}) {
   const trimmed = normalizeLicenseCode(licenseCode);
-  if (!trimmed) return { valid: false, reason: "\u6388\u6743\u7801\u4E3A\u7A7A" };
+  if (!trimmed) return { valid: false, reason: t("\u6388\u6743\u7801\u4E3A\u7A7A", "License key is empty") };
   const parts = trimmed.split(".");
-  if (parts.length !== 2) return { valid: false, reason: "\u6388\u6743\u7801\u683C\u5F0F\u65E0\u6548" };
+  if (parts.length !== 2) return { valid: false, reason: t("\u6388\u6743\u7801\u683C\u5F0F\u65E0\u6548", "Invalid license key format") };
   const [payloadBase64, signatureBase64] = parts;
   try {
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadBase64));
     const payload = JSON.parse(payloadJson);
     if (!payload || typeof payload !== "object") {
-      return { valid: false, reason: "\u6388\u6743\u6570\u636E\u65E0\u6548" };
+      return { valid: false, reason: t("\u6388\u6743\u6570\u636E\u65E0\u6548", "Invalid license data") };
     }
     if (!CRISP_LICENSE_PRODUCTS.includes(payload.product)) {
-      return { valid: false, reason: "\u6388\u6743\u7801\u4E0D\u5C5E\u4E8E Crisp \u7CFB\u5217\u63D2\u4EF6" };
+      return { valid: false, reason: t("\u6388\u6743\u7801\u4E0D\u5C5E\u4E8E Crisp \u7CFB\u5217\u63D2\u4EF6", "This license key does not belong to a Crisp plugin") };
     }
     const features = Array.isArray(payload.features) ? payload.features : [];
     if (!features.includes("all") && !features.includes(targetPluginId)) {
-      return { valid: false, reason: `\u8BE5\u6388\u6743\u7801\u672A\u5305\u542B ${targetPluginId} \u6743\u9650` };
+      return { valid: false, reason: t(`\u8BE5\u6388\u6743\u7801\u672A\u5305\u542B ${targetPluginId} \u6743\u9650`, `This license key does not include ${targetPluginId}`) };
     }
     if (payload.expiresAt) {
       const expiresAt = new Date(payload.expiresAt).getTime();
       if (!Number.isFinite(expiresAt)) {
-        return { valid: false, reason: "\u6388\u6743\u5230\u671F\u65F6\u95F4\u65E0\u6548" };
+        return { valid: false, reason: t("\u6388\u6743\u5230\u671F\u65F6\u95F4\u65E0\u6548", "Invalid license expiry date") };
       }
       if (expiresAt < Date.now()) {
-        return { valid: false, reason: `\u6388\u6743\u5DF2\u4E8E ${String(payload.expiresAt).split("T")[0]} \u5230\u671F` };
+        return { valid: false, reason: t(`\u6388\u6743\u5DF2\u4E8E ${String(payload.expiresAt).split("T")[0]} \u5230\u671F`, `License expired on ${String(payload.expiresAt).split("T")[0]}`) };
       }
     }
-    if (!await visualSubtleTrusted()) return { valid: false, reason: "\u5F53\u524D\u73AF\u5883\u65E0\u6CD5\u9A8C\u8BC1\u7B7E\u540D" };
+    if (!await visualSubtleTrusted()) return { valid: false, reason: t("\u5F53\u524D\u73AF\u5883\u65E0\u6CD5\u9A8C\u8BC1\u7B7E\u540D", "Cannot verify the signature in this environment") };
     const publicKey = await importEd25519PublicKey(CRISP_PUBLIC_KEY_PEM);
     const isValid = await VISUAL_SUBTLE.verify(
       "Ed25519",
@@ -244,7 +259,7 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", a
       base64UrlToUint8Array(signatureBase64),
       new TextEncoder().encode(payloadBase64)
     );
-    if (isValid !== true) return { valid: false, reason: "\u6388\u6743\u7B7E\u540D\u65E0\u6548" };
+    if (isValid !== true) return { valid: false, reason: t("\u6388\u6743\u7B7E\u540D\u65E0\u6548", "License signature is invalid") };
     if (options.skipOnline) return { valid: true, payload, source: "offline" };
     try {
       const deviceId = app?.appId || (app?.vault?.getName ? "vault-" + encodeURIComponent(app.vault.getName()) : "device-default");
@@ -273,7 +288,7 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", a
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || "\u6388\u6743\u5DF2\u88AB\u670D\u52A1\u7AEF\u62D2\u7EDD\u6216\u8BBE\u5907\u6570\u5DF2\u8FBE\u4E0A\u9650"
+          reason: cloudResult?.reason || t("\u6388\u6743\u5DF2\u88AB\u670D\u52A1\u7AEF\u62D2\u7EDD\u6216\u8BBE\u5907\u6570\u5DF2\u8FBE\u4E0A\u9650", "The server rejected this license or the device limit has been reached")
         };
       }
       if (res.status === 200 && cloudResult && cloudResult.valid === true) {
@@ -283,11 +298,11 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", a
         console.warn(`[Crisp Visual] License server unavailable (status ${res.status}), offline fallback`);
       }
     } catch (netErr) {
-      return { valid: true, payload, message: "\u79BB\u7EBF\u9A8C\u8BC1\u6210\u529F", source: "offline" };
+      return { valid: true, payload, message: t("\u79BB\u7EBF\u9A8C\u8BC1\u6210\u529F", "Verified offline"), source: "offline" };
     }
-    return { valid: true, payload, message: "\u79BB\u7EBF\u9A8C\u8BC1\u6210\u529F", source: "offline" };
+    return { valid: true, payload, message: t("\u79BB\u7EBF\u9A8C\u8BC1\u6210\u529F", "Verified offline"), source: "offline" };
   } catch (e) {
-    return { valid: false, reason: `\u89E3\u6790\u6388\u6743\u7801\u5931\u8D25: ${e.message}` };
+    return { valid: false, reason: t(`\u89E3\u6790\u6388\u6743\u7801\u5931\u8D25: ${e.message}`, `Failed to parse license key: ${e.message}`) };
   }
 }
 var VISUAL_LICENSE_STATE = /* @__PURE__ */ new WeakMap();
@@ -298,7 +313,7 @@ function visualManagerActive(manager) {
   if (!state) return false;
   if (state.expiry === null || state.expiry > Date.now()) return true;
   VISUAL_LICENSE_STATE.delete(manager);
-  manager.status = { valid: false, reason: "\u6388\u6743\u5DF2\u5230\u671F\uFF0C\u8BF7\u91CD\u65B0\u6FC0\u6D3B" };
+  manager.status = { valid: false, reason: t("\u6388\u6743\u5DF2\u5230\u671F\uFF0C\u8BF7\u91CD\u65B0\u6FC0\u6D3B", "License expired. Please activate again") };
   return false;
 }
 function scheduleVisualExpiry(manager) {
@@ -340,7 +355,7 @@ var CrispVisualLicenseManager = class {
   constructor(app, plugin) {
     this.app = app;
     this.plugin = plugin;
-    this.status = { valid: false, reason: "\u5C1A\u672A\u9A8C\u8BC1" };
+    this.status = { valid: false, reason: t("\u5C1A\u672A\u9A8C\u8BC1", "Not verified yet") };
     this.verificationId = 0;
     this.backgroundVerification = null;
   }
@@ -355,7 +370,7 @@ var CrispVisualLicenseManager = class {
     const id = ++this.verificationId;
     const code = normalizeLicenseCode(this.plugin.settings?.licenseCode) || await discoverVaultCrispLicense(this.app) || "";
     const result = await verifyLicenseCode(code, "crisp-visual", this.app, window, { skipOnline: true });
-    if (id !== this.verificationId) return { valid: false, reason: "\u6388\u6743\u6821\u9A8C\u5DF2\u88AB\u66F4\u65B0" };
+    if (id !== this.verificationId) return { valid: false, reason: t("\u6388\u6743\u6821\u9A8C\u5DF2\u88AB\u66F4\u65B0", "License check was superseded") };
     setVisualLicense(this, result);
     if (result.valid) {
       this.plugin.settings.licenseCode = code;
@@ -365,7 +380,7 @@ var CrispVisualLicenseManager = class {
   }
   clear() {
     ++this.verificationId;
-    setVisualLicense(this, { valid: false, reason: "\u5DF2\u624B\u52A8\u6E05\u9664\u6FC0\u6D3B" });
+    setVisualLicense(this, { valid: false, reason: t("\u5DF2\u624B\u52A8\u6E05\u9664\u6FC0\u6D3B", "Activation cleared manually") });
     this.renderLicenseState();
   }
   renderLicenseState() {
@@ -382,7 +397,7 @@ var CrispVisualLicenseManager = class {
       if (discovered) targetCode = discovered;
     }
     const result = await verifyLicenseCode(targetCode, "crisp-visual", this.app);
-    if (id !== this.verificationId) return { valid: false, reason: "\u6388\u6743\u6821\u9A8C\u5DF2\u88AB\u66F4\u65B0" };
+    if (id !== this.verificationId) return { valid: false, reason: t("\u6388\u6743\u6821\u9A8C\u5DF2\u88AB\u66F4\u65B0", "License check was superseded") };
     setVisualLicense(this, result);
     if (wasEntitled !== visualManagerActive(this)) this.renderLicenseState();
     if (result.valid) {
@@ -405,43 +420,43 @@ var CrispVisualActivationModal = class extends import_obsidian.Modal {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.addClass("crisp-visual-activation-modal");
-    contentEl.createEl("h2", { text: "\u6FC0\u6D3B Crisp Visual", cls: "crisp-visual-modal-title" });
+    contentEl.createEl("h2", { text: t("\u6FC0\u6D3B Crisp Visual", "Activate Crisp Visual"), cls: "crisp-visual-modal-title" });
     contentEl.createEl("p", {
-      text: "\u8F93\u5165 Crisp Suite \u6216 Crisp Visual \u6388\u6743\u7801\u3002",
+      text: t("\u8F93\u5165 Crisp Suite \u6216 Crisp Visual \u6388\u6743\u7801\u3002", "Enter a Crisp Suite or Crisp Visual license key."),
       cls: "crisp-visual-modal-desc"
     });
     const inputWrap = contentEl.createDiv({ cls: "crisp-visual-modal-input-wrap" });
     const input = inputWrap.createEl("input", {
       type: "password",
-      placeholder: "\u7C98\u8D34 Crisp \u6388\u6743\u7801 (xxxx.xxxx)...",
+      placeholder: t("\u7C98\u8D34 Crisp \u6388\u6743\u7801 (xxxx.xxxx)...", "Paste Crisp license key (xxxx.xxxx)..."),
       cls: "crisp-visual-modal-input"
     });
     const btnRow = contentEl.createDiv({ cls: "crisp-visual-modal-actions" });
-    const activateBtn = btnRow.createEl("button", { text: "\u7ACB\u5373\u6FC0\u6D3B", cls: "mod-cta" });
-    const cancelBtn = btnRow.createEl("button", { text: "\u53D6\u6D88" });
+    const activateBtn = btnRow.createEl("button", { text: t("\u7ACB\u5373\u6FC0\u6D3B", "Activate"), cls: "mod-cta" });
+    const cancelBtn = btnRow.createEl("button", { text: t("\u53D6\u6D88", "Cancel") });
     cancelBtn.addEventListener("click", () => this.close());
     activateBtn.addEventListener("click", async () => {
       const code = normalizeLicenseCode(input.value);
       if (!code) {
-        new import_obsidian.Notice("\u8BF7\u8F93\u5165\u6709\u6548\u7684 Crisp \u6388\u6743\u7801");
+        new import_obsidian.Notice(t("\u8BF7\u8F93\u5165\u6709\u6548\u7684 Crisp \u6388\u6743\u7801", "Enter a valid Crisp license key"));
         return;
       }
       activateBtn.setAttr("disabled", "true");
-      activateBtn.setText("\u9A8C\u8BC1\u4E2D...");
+      activateBtn.setText(t("\u9A8C\u8BC1\u4E2D...", "Verifying..."));
       const res = await this.plugin.activateLicense(code);
       if (res.valid) {
-        new import_obsidian.Notice("Crisp Visual \u5DF2\u6FC0\u6D3B");
+        new import_obsidian.Notice(t("Crisp Visual \u5DF2\u6FC0\u6D3B", "Crisp Visual activated"));
         this.close();
         if (this.onActivated) this.onActivated();
       } else {
         activateBtn.removeAttribute("disabled");
-        activateBtn.setText("\u7ACB\u5373\u6FC0\u6D3B");
-        new import_obsidian.Notice(`\u6FC0\u6D3B\u5931\u8D25\uFF1A${res.reason || "\u6388\u6743\u7801\u65E0\u6548"}`);
+        activateBtn.setText(t("\u7ACB\u5373\u6FC0\u6D3B", "Activate"));
+        new import_obsidian.Notice(t(`\u6FC0\u6D3B\u5931\u8D25\uFF1A${res.reason || "\u6388\u6743\u7801\u65E0\u6548"}`, `Activation failed: ${res.reason || "Invalid license key"}`));
       }
     });
     const buyLink = contentEl.createEl("div", { cls: "crisp-visual-modal-footer" });
-    buyLink.createSpan({ text: "\u4E00\u7801\u6FC0\u6D3B\u5168\u90E8 Crisp \u63D2\u4EF6" });
-    buyLink.createEl("a", { text: "\u524D\u5F80\u5C0F\u7EA2\u4E66 letschips \u83B7\u53D6", href: "https://xhslink.cn/m/3MwtKu4822b", attr: { target: "_blank", rel: "noopener noreferrer" } });
+    buyLink.createSpan({ text: t("\u4E00\u7801\u6FC0\u6D3B\u5168\u90E8 Crisp \u63D2\u4EF6", "One key activates all Crisp plugins") });
+    buyLink.createEl("a", { text: t("\u524D\u5F80\u5C0F\u7EA2\u4E66 letschips \u83B7\u53D6", "Get it from letschips on Xiaohongshu"), href: "https://xhslink.cn/m/3MwtKu4822b", attr: { target: "_blank", rel: "noopener noreferrer" } });
   }
   onClose() {
     this.contentEl.empty();
@@ -626,36 +641,36 @@ function matchesRatioFilter(item, selectedRatio) {
 var FILTER_GROUPS = [
   {
     key: "color",
-    label: "\u989C\u8272",
+    label: t("\u989C\u8272", "Color"),
     options: [
-      ["red", "\u7EA2\u8272", "#e5484d"],
-      ["orange", "\u6A59\u8272", "#f76b15"],
-      ["yellow", "\u9EC4\u8272", "#ffc53d"],
-      ["green", "\u7EFF\u8272", "#30a46c"],
-      ["cyan", "\u9752\u8272", "#05a2c2"],
-      ["blue", "\u84DD\u8272", "#0090ff"],
-      ["purple", "\u7D2B\u8272", "#8e4ec6"],
-      ["dark", "\u6DF1\u8272", "#1c1c1e"],
-      ["light", "\u6D45\u8272", "#f2f2f7"],
-      ["gray", "\u7070\u8272", "#8e8e93"]
+      ["red", t("\u7EA2\u8272", "Red"), "#e5484d"],
+      ["orange", t("\u6A59\u8272", "Orange"), "#f76b15"],
+      ["yellow", t("\u9EC4\u8272", "Yellow"), "#ffc53d"],
+      ["green", t("\u7EFF\u8272", "Green"), "#30a46c"],
+      ["cyan", t("\u9752\u8272", "Cyan"), "#05a2c2"],
+      ["blue", t("\u84DD\u8272", "Blue"), "#0090ff"],
+      ["purple", t("\u7D2B\u8272", "Purple"), "#8e4ec6"],
+      ["dark", t("\u6DF1\u8272", "Dark"), "#1c1c1e"],
+      ["light", t("\u6D45\u8272", "Light"), "#f2f2f7"],
+      ["gray", t("\u7070\u8272", "Gray"), "#8e8e93"]
     ]
   },
   {
     key: "ratio",
-    label: "\u6BD4\u4F8B",
+    label: t("\u6BD4\u4F8B", "Ratio"),
     options: [
       ["1:1", "1:1"],
       ["3:4", "3:4"],
       ["4:3", "4:3"],
       ["9:16", "9:16"],
       ["16:9", "16:9"],
-      ["banner", "\u6A2A\u5E45"],
-      ["long", "\u957F\u56FE"],
-      ["other", "\u5176\u4ED6"]
+      ["banner", t("\u6A2A\u5E45", "Banner")],
+      ["long", t("\u957F\u56FE", "Tall")],
+      ["other", t("\u5176\u4ED6", "Other")]
     ]
   },
-  { key: "star", label: "\u8BC4\u5206", options: [["3", "3 \u661F\u4EE5\u4E0A"], ["4", "4 \u661F\u4EE5\u4E0A"], ["5", "5 \u661F"]] },
-  { key: "format", label: "\u683C\u5F0F", options: [["png", "PNG"], ["jpg", "JPG"], ["gif", "GIF"], ["svg", "SVG"], ["webp", "WEBP"]] }
+  { key: "star", label: t("\u8BC4\u5206", "Rating"), options: [["3", t("3 \u661F\u4EE5\u4E0A", "3+ stars")], ["4", t("4 \u661F\u4EE5\u4E0A", "4+ stars")], ["5", t("5 \u661F", "5 stars")]] },
+  { key: "format", label: t("\u683C\u5F0F", "Format"), options: [["png", "PNG"], ["jpg", "JPG"], ["gif", "GIF"], ["svg", "SVG"], ["webp", "WEBP"]] }
 ];
 function emptyFilters() {
   return { query: "", color: "all", ratio: "all", star: "all", format: "all", folderId: "all", tag: null };
@@ -1140,10 +1155,10 @@ var MediaScanner = class {
   /** Adds an image to the library as a new Eagle item. The extension follows the real bytes. */
   async ingestBuffer(buffer, name, folderId = null, ext = "png") {
     if (!visualEntitled(this.plugin)) {
-      throw new Error("\u8BF7\u5148\u6FC0\u6D3B Crisp Visual \u540E\u518D\u5BFC\u5165\u7D20\u6750");
+      throw new Error(t("\u8BF7\u5148\u6FC0\u6D3B Crisp Visual \u540E\u518D\u5BFC\u5165\u7D20\u6750", "Activate Crisp Visual before importing assets"));
     }
     const rootPath = this.rootPath();
-    if (!rootPath || !import_fs5.default.existsSync(rootPath)) throw new Error("\u8FD8\u6CA1\u6709\u8BBE\u7F6E\u7D20\u6750\u5E93");
+    if (!rootPath || !import_fs5.default.existsSync(rootPath)) throw new Error(t("\u8FD8\u6CA1\u6709\u8BBE\u7F6E\u7D20\u6750\u5E93", "No asset library set"));
     const realExt = sniffImageExt(buffer) || String(ext || "png").toLowerCase();
     const id = generateEagleId();
     const infoDir = import_path4.default.join(rootPath, `${id}.info`);
@@ -1233,30 +1248,30 @@ var import_fs6 = __toESM(require("fs"));
 var import_path5 = __toESM(require("path"));
 function renderAboutCard(container) {
   const card = container.createEl("section", { cls: "crisp-visual-about" });
-  card.createEl("h3", { cls: "crisp-visual-about__title", text: "\u5173\u4E8E Crisp Visual" });
+  card.createEl("h3", { cls: "crisp-visual-about__title", text: t("\u5173\u4E8E Crisp Visual", "About Crisp Visual") });
   card.createEl("p", {
     cls: "crisp-visual-about__description",
-    text: "\u5728 Obsidian \u91CC\u6D4F\u89C8 Eagle \u7D20\u6750\u5E93\uFF1A\u6309\u76EE\u5F55\u3001\u6807\u7B7E\u3001\u989C\u8272\u548C\u6BD4\u4F8B\u627E\u56FE\uFF0C\u62D6\u8FDB\u7B14\u8BB0\u5373\u53EF\u5F15\u7528\u3002"
+    text: t("\u5728 Obsidian \u91CC\u6D4F\u89C8 Eagle \u7D20\u6750\u5E93\uFF1A\u6309\u76EE\u5F55\u3001\u6807\u7B7E\u3001\u989C\u8272\u548C\u6BD4\u4F8B\u627E\u56FE\uFF0C\u62D6\u8FDB\u7B14\u8BB0\u5373\u53EF\u5F15\u7528\u3002", "Browse your Eagle library in Obsidian: find images by folder, tag, color and ratio, then drag them into notes.")
   });
   const byline = card.createEl("p", { cls: "crisp-visual-about__author" });
-  byline.createSpan({ text: "\u4F5C\u8005\uFF1A" });
+  byline.createSpan({ text: t("\u4F5C\u8005\uFF1A", "Author: ") });
   byline.createEl("a", {
     cls: "crisp-visual-about__author-link",
-    text: "\u5C0F\u7EA2\u4E66 letschips",
+    text: t("\u5C0F\u7EA2\u4E66 letschips", "letschips on Xiaohongshu"),
     href: "https://xhslink.cn/m/3MwtKu4822b",
     attr: { target: "_blank", rel: "noopener noreferrer" }
   });
 }
 function describeLibraryPath(rawPath) {
   const p = normalizeEaglePath(rawPath || "");
-  if (!p) return { state: "empty", text: "\u672A\u8BBE\u7F6E\u3002\u53EF\u4EE5\u7C98\u8D34 .library \u6216\u5176\u4E2D images \u6587\u4EF6\u5939\u7684\u8DEF\u5F84\u3002" };
+  if (!p) return { state: "empty", text: t("\u672A\u8BBE\u7F6E\u3002\u53EF\u4EE5\u7C98\u8D34 .library \u6216\u5176\u4E2D images \u6587\u4EF6\u5939\u7684\u8DEF\u5F84\u3002", "Not set. Paste the path to a .library folder or its images folder.") };
   try {
-    if (!import_fs6.default.existsSync(p)) return { state: "error", text: `\u8DEF\u5F84\u4E0D\u5B58\u5728\uFF1A${p}` };
-    if (!import_fs6.default.statSync(p).isDirectory()) return { state: "error", text: `\u4E0D\u662F\u6587\u4EF6\u5939\uFF1A${p}` };
+    if (!import_fs6.default.existsSync(p)) return { state: "error", text: t(`\u8DEF\u5F84\u4E0D\u5B58\u5728\uFF1A${p}`, `Path does not exist: ${p}`) };
+    if (!import_fs6.default.statSync(p).isDirectory()) return { state: "error", text: t(`\u4E0D\u662F\u6587\u4EF6\u5939\uFF1A${p}`, `Not a folder: ${p}`) };
     const count = import_fs6.default.readdirSync(p, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.endsWith(".info")).length;
-    return count > 0 ? { state: "ok", text: `\u5DF2\u8FDE\u63A5\uFF0C${count} \u9879\u7D20\u6750` } : { state: "warn", text: "\u6587\u4EF6\u5939\u91CC\u6CA1\u6709 Eagle \u7D20\u6750\uFF08.info\uFF09\uFF0C\u8BF7\u786E\u8BA4\u6307\u5411 .library/images" };
+    return count > 0 ? { state: "ok", text: t(`\u5DF2\u8FDE\u63A5\uFF0C${count} \u9879\u7D20\u6750`, `Connected, ${count} asset(s)`) } : { state: "warn", text: t("\u6587\u4EF6\u5939\u91CC\u6CA1\u6709 Eagle \u7D20\u6750\uFF08.info\uFF09\uFF0C\u8BF7\u786E\u8BA4\u6307\u5411 .library/images", "No Eagle assets (.info) in this folder. Make sure it points to .library/images") };
   } catch (e) {
-    return { state: "error", text: `\u8BFB\u53D6\u5931\u8D25\uFF1A${e.message}` };
+    return { state: "error", text: t(`\u8BFB\u53D6\u5931\u8D25\uFF1A${e.message}`, `Read failed: ${e.message}`) };
   }
 }
 var CrispVisualSettingTab = class extends import_obsidian2.PluginSettingTab {
@@ -1271,46 +1286,46 @@ var CrispVisualSettingTab = class extends import_obsidian2.PluginSettingTab {
     const brandHeader = containerEl.createDiv({ cls: "crisp-brand-header" });
     (0, import_obsidian2.setIcon)(brandHeader.createDiv({ cls: "crisp-brand-logo" }), "crisp-visual-icon");
     brandHeader.createEl("h2", { text: "Crisp Visual" });
-    containerEl.createEl("p", { text: "\u627E\u56FE\u3001\u770B\u56FE\uFF0C\u5C31\u5728\u7B14\u8BB0\u65C1", cls: "crisp-brand-slogan" });
+    containerEl.createEl("p", { text: t("\u627E\u56FE\u3001\u770B\u56FE\uFF0C\u5C31\u5728\u7B14\u8BB0\u65C1", "Find and view images, right beside your notes"), cls: "crisp-brand-slogan" });
     renderAboutCard(containerEl);
-    new import_obsidian2.Setting(containerEl).setName("\u8F6F\u4EF6\u6388\u6743").setHeading();
-    const statusSetting = new import_obsidian2.Setting(containerEl).setName("\u5F53\u524D\u6FC0\u6D3B\u72B6\u6001");
+    new import_obsidian2.Setting(containerEl).setName(t("\u8F6F\u4EF6\u6388\u6743", "License")).setHeading();
+    const statusSetting = new import_obsidian2.Setting(containerEl).setName(t("\u5F53\u524D\u6FC0\u6D3B\u72B6\u6001", "License status"));
     const licenseStatus = this.plugin.licenseManager ? this.plugin.licenseManager.getStatus() : { valid: false };
     if (licenseStatus.valid && licenseStatus.payload) {
-      const owner = licenseStatus.payload.userName || "Crisp \u7528\u6237";
+      const owner = licenseStatus.payload.userName || t("Crisp \u7528\u6237", "Crisp user");
       const product = licenseStatus.payload.product || "Crisp Suite";
-      const expiry = licenseStatus.payload.expiresAt ? `\uFF0C\u5230\u671F\u65F6\u95F4: ${String(licenseStatus.payload.expiresAt).split("T")[0]}` : "";
-      const verification = licenseStatus.source === "offline" ? "\u79BB\u7EBF\u9A8C\u8BC1" : "\u5728\u7EBF\u9A8C\u8BC1";
-      statusSetting.setDesc(`\u2705 \u5DF2\u6FC0\u6D3B\uFF08${verification} \xB7 ${product} \xB7 \u6388\u6743\u7ED9: ${owner}${expiry}\uFF09`);
-      statusSetting.addButton((btn) => btn.setButtonText("\u6E05\u9664\u6FC0\u6D3B").setWarning().onClick(async () => {
+      const expiry = licenseStatus.payload.expiresAt ? t(`\uFF0C\u5230\u671F\u65F6\u95F4: ${String(licenseStatus.payload.expiresAt).split("T")[0]}`, `, expires ${String(licenseStatus.payload.expiresAt).split("T")[0]}`) : "";
+      const verification = licenseStatus.source === "offline" ? t("\u79BB\u7EBF\u9A8C\u8BC1", "verified offline") : t("\u5728\u7EBF\u9A8C\u8BC1", "verified online");
+      statusSetting.setDesc(t(`\u2705 \u5DF2\u6FC0\u6D3B\uFF08${verification} \xB7 ${product} \xB7 \u6388\u6743\u7ED9: ${owner}${expiry}\uFF09`, `\u2705 Activated (${verification} \xB7 ${product} \xB7 licensed to: ${owner}${expiry})`));
+      statusSetting.addButton((btn) => btn.setButtonText(t("\u6E05\u9664\u6FC0\u6D3B", "Deactivate")).setWarning().onClick(async () => {
         this.plugin.settings.licenseCode = "";
         this.plugin.licenseManager.clear();
         this.licenseDraft = "";
         await this.plugin.saveSettings();
-        new import_obsidian2.Notice("\u5DF2\u6E05\u9664\u5F53\u524D\u63D2\u4EF6\u6FC0\u6D3B\u4FE1\u606F");
+        new import_obsidian2.Notice(t("\u5DF2\u6E05\u9664\u5F53\u524D\u63D2\u4EF6\u6FC0\u6D3B\u4FE1\u606F", "Plugin license cleared"));
         this.display();
       }));
     } else if (this.plugin.settings.licenseCode) {
-      statusSetting.setDesc(`\u274C \u672A\u6FC0\u6D3B\uFF08${licenseStatus.reason || "\u6388\u6743\u7801\u65E0\u6548"}\uFF09`);
+      statusSetting.setDesc(t(`\u274C \u672A\u6FC0\u6D3B\uFF08${licenseStatus.reason || "\u6388\u6743\u7801\u65E0\u6548"}\uFF09`, `\u274C Not activated (${licenseStatus.reason || "Invalid license key"})`));
     } else {
-      statusSetting.setDesc("\u274C \u672A\u6FC0\u6D3B\uFF08\u652F\u6301 Crisp Suite \u4E00\u7801\u6FC0\u6D3B\u6240\u6709\u63D2\u4EF6\uFF09");
+      statusSetting.setDesc(t("\u274C \u672A\u6FC0\u6D3B\uFF08\u652F\u6301 Crisp Suite \u4E00\u7801\u6FC0\u6D3B\u6240\u6709\u63D2\u4EF6\uFF09", "\u274C Not activated (a Crisp Suite key activates all plugins)"));
     }
     if (!licenseStatus.valid) {
-      new import_obsidian2.Setting(containerEl).setName("\u8F93\u5165\u6388\u6743\u7801").setDesc("\u4E00\u7801\u6FC0\u6D3B\u6240\u6709 Crisp \u63D2\u4EF6\uFF08\u652F\u6301 Crisp Suite / Crisp Visual \u6388\u6743\u7801\uFF09").addText((text) => {
+      new import_obsidian2.Setting(containerEl).setName(t("\u8F93\u5165\u6388\u6743\u7801", "Enter license key")).setDesc(t("\u4E00\u7801\u6FC0\u6D3B\u6240\u6709 Crisp \u63D2\u4EF6\uFF08\u652F\u6301 Crisp Suite / Crisp Visual \u6388\u6743\u7801\uFF09", "One key activates all Crisp plugins (Crisp Suite or Crisp Visual license key)")).addText((text) => {
         text.inputEl.type = "password";
-        text.setPlaceholder("\u7C98\u8D34 Crisp \u6388\u6743\u7801 (xxxx.xxxx)...").setValue(this.licenseDraft || this.plugin.settings.licenseCode).onChange((val) => {
+        text.setPlaceholder(t("\u7C98\u8D34 Crisp \u6388\u6743\u7801 (xxxx.xxxx)...", "Paste Crisp license key (xxxx.xxxx)...")).setValue(this.licenseDraft || this.plugin.settings.licenseCode).onChange((val) => {
           this.licenseDraft = val.trim();
         });
-      }).addButton((btn) => btn.setButtonText("\u6FC0\u6D3B / \u9A8C\u8BC1").setCta().onClick(async () => {
+      }).addButton((btn) => btn.setButtonText(t("\u6FC0\u6D3B / \u9A8C\u8BC1", "Activate / verify")).setCta().onClick(async () => {
         btn.setDisabled(true);
-        btn.setButtonText("\u9A8C\u8BC1\u4E2D...");
+        btn.setButtonText(t("\u9A8C\u8BC1\u4E2D...", "Verifying..."));
         const res = await this.plugin.activateLicense(this.licenseDraft);
-        new import_obsidian2.Notice(res.valid ? "Crisp Visual \u6FC0\u6D3B\u6210\u529F" : `\u6FC0\u6D3B\u5931\u8D25\uFF1A${res.reason || "\u672A\u77E5\u9519\u8BEF"}`);
+        new import_obsidian2.Notice(res.valid ? t("Crisp Visual \u6FC0\u6D3B\u6210\u529F", "Crisp Visual activated") : t(`\u6FC0\u6D3B\u5931\u8D25\uFF1A${res.reason || "\u672A\u77E5\u9519\u8BEF"}`, `Activation failed: ${res.reason || "Unknown error"}`));
         this.display();
       }));
     }
-    new import_obsidian2.Setting(containerEl).setName("\u7D20\u6750\u5E93").setHeading();
-    const mediaSetting = new import_obsidian2.Setting(containerEl).setName("Eagle \u7D20\u6750\u5E93\u8DEF\u5F84");
+    new import_obsidian2.Setting(containerEl).setName(t("\u7D20\u6750\u5E93", "Asset library")).setHeading();
+    const mediaSetting = new import_obsidian2.Setting(containerEl).setName(t("Eagle \u7D20\u6750\u5E93\u8DEF\u5F84", "Eagle library path"));
     const statusEl = containerEl.createDiv({ cls: "crisp-visual-path-status" });
     const updateStatus = (rawVal) => {
       const { state, text } = describeLibraryPath(rawVal);
@@ -1331,19 +1346,19 @@ var CrispVisualSettingTab = class extends import_obsidian2.PluginSettingTab {
         updateStatus(this.plugin.settings.mediaRoot);
       });
     });
-    mediaSetting.addButton((btn) => btn.setButtonText("\u81EA\u52A8\u67E5\u627E").onClick(async () => {
+    mediaSetting.addButton((btn) => btn.setButtonText(t("\u81EA\u52A8\u67E5\u627E", "Auto-detect")).onClick(async () => {
       const found = discoverEagleLibraryPath(this.app);
       if (!found) {
-        new import_obsidian2.Notice("\u6CA1\u6709\u5728\u5E93\u76EE\u5F55\u9644\u8FD1\u6216\u300C\u56FE\u7247\u300D\u6587\u4EF6\u5939\u91CC\u627E\u5230 Eagle \u7D20\u6750\u5E93\uFF0C\u8BF7\u624B\u52A8\u586B\u5199");
+        new import_obsidian2.Notice(t("\u6CA1\u6709\u5728\u5E93\u76EE\u5F55\u9644\u8FD1\u6216\u300C\u56FE\u7247\u300D\u6587\u4EF6\u5939\u91CC\u627E\u5230 Eagle \u7D20\u6750\u5E93\uFF0C\u8BF7\u624B\u52A8\u586B\u5199", "No Eagle library found near the vault or in the Pictures folder. Enter the path manually"));
         return;
       }
       this.plugin.settings.mediaRoot = found;
       await this.plugin.saveSettings();
       this.plugin.refreshOpenViews();
-      new import_obsidian2.Notice(`\u5DF2\u8FDE\u63A5\u7D20\u6750\u5E93\uFF1A${import_path5.default.basename(import_path5.default.dirname(found))}`);
+      new import_obsidian2.Notice(t(`\u5DF2\u8FDE\u63A5\u7D20\u6750\u5E93\uFF1A${import_path5.default.basename(import_path5.default.dirname(found))}`, `Connected to library: ${import_path5.default.basename(import_path5.default.dirname(found))}`));
       this.display();
     }));
-    new import_obsidian2.Setting(containerEl).setName("\u63D2\u5165\u683C\u5F0F").addDropdown((drop) => drop.addOption("clickable_embed", "\u56FE\u7247\uFF0C\u70B9\u51FB\u5728 Eagle \u4E2D\u6253\u5F00").addOption("standard_markdown", "\u56FE\u7247").addOption("raw_link", "\u94FE\u63A5\u5230 Eagle").setValue(this.plugin.settings.insertFormat).onChange(async (val) => {
+    new import_obsidian2.Setting(containerEl).setName(t("\u63D2\u5165\u683C\u5F0F", "Insert format")).addDropdown((drop) => drop.addOption("clickable_embed", t("\u56FE\u7247\uFF0C\u70B9\u51FB\u5728 Eagle \u4E2D\u6253\u5F00", "Image, click to open in Eagle")).addOption("standard_markdown", t("\u56FE\u7247", "Image")).addOption("raw_link", t("\u94FE\u63A5\u5230 Eagle", "Link to Eagle")).setValue(this.plugin.settings.insertFormat).onChange(async (val) => {
       this.plugin.settings.insertFormat = val;
       await this.plugin.saveSettings();
     }));
@@ -1380,7 +1395,7 @@ async function readClipboardImage() {
   try {
     const items = await navigator.clipboard.read();
     for (const item of items) {
-      const type = item.types.find((t) => t.startsWith("image/"));
+      const type = item.types.find((t2) => t2.startsWith("image/"));
       if (type) {
         const blob = await item.getType(type);
         return { buffer: Buffer.from(await blob.arrayBuffer()), ext: extFromMime(type) || "png" };
@@ -1475,7 +1490,7 @@ var InspectorModal = class extends import_obsidian3.Modal {
     const img = stage.createEl("img", { attr: { alt: item.name, draggable: "false" } });
     img.src = this.view.resourceUrl(item.filePath, item.version);
     if (this.view.visibleItems.length > 1) {
-      for (const [dir, icon, label] of [[-1, "chevron-left", "\u4E0A\u4E00\u5F20"], [1, "chevron-right", "\u4E0B\u4E00\u5F20"]]) {
+      for (const [dir, icon, label] of [[-1, "chevron-left", t("\u4E0A\u4E00\u5F20", "Previous")], [1, "chevron-right", t("\u4E0B\u4E00\u5F20", "Next")]]) {
         const btn = stage.createEl("button", {
           cls: `crisp-visual-stage-nav ${dir < 0 ? "is-prev" : "is-next"}`,
           attr: { "aria-label": label }
@@ -1491,17 +1506,17 @@ var InspectorModal = class extends import_obsidian3.Modal {
       return r.createDiv({ cls: "crisp-visual-meta-val", text: value ?? "" });
     };
     const dims = item.width && item.height ? ` \xB7 ${item.width} \xD7 ${item.height}` : "";
-    row("\u89C4\u683C", `${String(item.ext).toUpperCase()}${dims} \xB7 ${formatBytes(item.size)}`);
-    row("\u76EE\u5F55", item.foldersNamed.join("\u3001") || "\u672A\u5206\u7C7B");
-    if (item.tags.length) row("\u6807\u7B7E", item.tags.join("\u3001"));
+    row(t("\u89C4\u683C", "Specs"), `${String(item.ext).toUpperCase()}${dims} \xB7 ${formatBytes(item.size)}`);
+    row(t("\u76EE\u5F55", "Folders"), item.foldersNamed.join(t("\u3001", ", ")) || t("\u672A\u5206\u7C7B", "Uncategorized"));
+    if (item.tags.length) row(t("\u6807\u7B7E", "Tags"), item.tags.join(t("\u3001", ", ")));
     const rating = side.createDiv({ cls: "crisp-visual-meta-row" });
-    rating.createDiv({ cls: "crisp-visual-meta-label", text: "\u8BC4\u5206" });
+    rating.createDiv({ cls: "crisp-visual-meta-label", text: t("\u8BC4\u5206", "Rating") });
     const stars = rating.createDiv({ cls: "crisp-visual-stars", attr: { role: "radiogroup" } });
     const paintStars = (value) => {
       stars.querySelectorAll("button").forEach((b, i) => b.toggleClass("is-on", i < value));
     };
     for (let n = 1; n <= 5; n++) {
-      const star = stars.createEl("button", { cls: "crisp-visual-star", attr: { "aria-label": `${n} \u661F` } });
+      const star = stars.createEl("button", { cls: "crisp-visual-star", attr: { "aria-label": t(`${n} \u661F`, n === 1 ? "1 star" : `${n} stars`) } });
       star.innerHTML = STAR_SVG;
       star.addEventListener("click", async () => {
         const next = item.star === n ? 0 : n;
@@ -1512,22 +1527,22 @@ var InspectorModal = class extends import_obsidian3.Modal {
     const swatches = item.palettes.filter((p) => Array.isArray(p.color) && p.color.length === 3);
     if (swatches.length) {
       const colors = side.createDiv({ cls: "crisp-visual-meta-row" });
-      colors.createDiv({ cls: "crisp-visual-meta-label", text: "\u989C\u8272" });
+      colors.createDiv({ cls: "crisp-visual-meta-label", text: t("\u989C\u8272", "Color") });
       const chips = colors.createDiv({ cls: "crisp-visual-swatches" });
       for (const p of swatches) {
         const hex = rgbToHex(p.color[0], p.color[1], p.color[2]);
-        const chip = chips.createEl("button", { cls: "crisp-visual-swatch", attr: { "aria-label": `\u590D\u5236 ${hex}` } });
+        const chip = chips.createEl("button", { cls: "crisp-visual-swatch", attr: { "aria-label": t(`\u590D\u5236 ${hex}`, `Copy ${hex}`) } });
         chip.style.setProperty("--swatch", hex);
         chip.addEventListener("click", async () => {
           await navigator.clipboard.writeText(hex);
-          new import_obsidian3.Notice(`\u5DF2\u590D\u5236 ${hex}`);
+          new import_obsidian3.Notice(t(`\u5DF2\u590D\u5236 ${hex}`, `Copied ${hex}`));
         });
       }
     }
     if (ocrSupported() || item.ocrText) {
       const ocr = side.createDiv({ cls: "crisp-visual-meta-row crisp-visual-ocr" });
       const head = ocr.createDiv({ cls: "crisp-visual-ocr-head" });
-      head.createDiv({ cls: "crisp-visual-meta-label", text: "\u6587\u5B57" });
+      head.createDiv({ cls: "crisp-visual-meta-label", text: t("\u6587\u5B57", "Text") });
       const box = ocr.createDiv({ cls: "crisp-visual-ocr-box" });
       const paintText = () => {
         box.setText(item.ocrText || "");
@@ -1535,33 +1550,33 @@ var InspectorModal = class extends import_obsidian3.Modal {
       };
       paintText();
       if (ocrSupported()) {
-        const run = head.createEl("button", { cls: "crisp-visual-text-btn", text: item.ocrText ? "\u91CD\u65B0\u8BC6\u522B" : "\u8BC6\u522B" });
+        const run = head.createEl("button", { cls: "crisp-visual-text-btn", text: item.ocrText ? t("\u91CD\u65B0\u8BC6\u522B", "Recognize again") : t("\u8BC6\u522B", "Recognize") });
         run.addEventListener("click", async () => {
           run.disabled = true;
-          run.setText("\u8BC6\u522B\u4E2D\u2026");
+          run.setText(t("\u8BC6\u522B\u4E2D\u2026", "Recognizing\u2026"));
           const text = await this.view.recognize(item);
           if (this.item !== item) return;
           paintText();
           run.disabled = false;
-          run.setText(text ? "\u91CD\u65B0\u8BC6\u522B" : "\u8BC6\u522B");
+          run.setText(text ? t("\u91CD\u65B0\u8BC6\u522B", "Recognize again") : t("\u8BC6\u522B", "Recognize"));
         });
       }
     }
     const actions = side.createDiv({ cls: "crisp-visual-inspector-actions" });
     const insert = actions.createEl("button", { cls: "mod-cta" });
     insert.innerHTML = ICON_INSERT_NOTE;
-    insert.createSpan({ text: "\u63D2\u5165\u5230\u7B14\u8BB0" });
+    insert.createSpan({ text: t("\u63D2\u5165\u5230\u7B14\u8BB0", "Insert into note") });
     insert.addEventListener("click", () => {
       if (this.view.insertToNote(item)) this.close();
     });
     const eagle = actions.createEl("button");
     eagle.innerHTML = ICON_OPEN_EAGLE;
-    eagle.createSpan({ text: "\u5728 Eagle \u4E2D\u6253\u5F00" });
+    eagle.createSpan({ text: t("\u5728 Eagle \u4E2D\u6253\u5F00", "Open in Eagle") });
     eagle.addEventListener("click", () => window.open(item.eagleUri));
     if (this.view.anksRawAvailable()) {
       const card = actions.createEl("button");
       card.innerHTML = ICON_GENERATE_ANKS;
-      card.createSpan({ text: "\u751F\u6210 RAW \u5361\u7247" });
+      card.createSpan({ text: t("\u751F\u6210 RAW \u5361\u7247", "Create RAW card") });
       card.addEventListener("click", () => {
         this.close();
         void this.view.createRawCard(item);
@@ -1671,7 +1686,7 @@ var DENSITY_ICONS = {
   standard: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>',
   large: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>'
 };
-var DENSITY_LABELS = { compact: "\u5C0F\u56FE", standard: "\u4E2D\u56FE", large: "\u5927\u56FE" };
+var DENSITY_LABELS = { compact: t("\u5C0F\u56FE", "Small"), standard: t("\u4E2D\u56FE", "Medium"), large: t("\u5927\u56FE", "Large") };
 function isEditable(target) {
   return Boolean(target?.closest?.('input, textarea, [contenteditable="true"]'));
 }
@@ -1818,9 +1833,9 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     container.addClass("crisp-visual-container");
     const card = container.createDiv({ cls: "crisp-visual-locked" });
     card.innerHTML = CRISP_VISUAL_SVG;
-    card.createEl("h3", { text: "Crisp Visual \u672A\u6FC0\u6D3B" });
-    card.createEl("p", { text: "\u6FC0\u6D3B\u540E\u53EF\u4EE5\u6D4F\u89C8\u3001\u641C\u7D22\u548C\u5BFC\u5165\u7D20\u6750\u3002\u7D20\u6750\u6587\u4EF6\u4ECD\u5728\u4F60\u7684\u7D20\u6750\u5E93\u91CC\uFF0C\u4E0D\u53D7\u5F71\u54CD\u3002" });
-    const button = card.createEl("button", { text: "\u8F93\u5165\u6388\u6743\u7801", cls: "mod-cta" });
+    card.createEl("h3", { text: t("Crisp Visual \u672A\u6FC0\u6D3B", "Crisp Visual is not activated") });
+    card.createEl("p", { text: t("\u6FC0\u6D3B\u540E\u53EF\u4EE5\u6D4F\u89C8\u3001\u641C\u7D22\u548C\u5BFC\u5165\u7D20\u6750\u3002\u7D20\u6750\u6587\u4EF6\u4ECD\u5728\u4F60\u7684\u7D20\u6750\u5E93\u91CC\uFF0C\u4E0D\u53D7\u5F71\u54CD\u3002", "Activate to browse, search and import assets. Your asset files stay in your library, unaffected.") });
+    const button = card.createEl("button", { text: t("\u8F93\u5165\u6388\u6743\u7801", "Enter license key"), cls: "mod-cta" });
     button.addEventListener("click", () => {
       new CrispVisualActivationModal(this.app, this.plugin, () => this.refresh()).open();
     });
@@ -1865,7 +1880,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     const bar = container.createDiv({ cls: "crisp-visual-toolbar" });
     this.iconButton(bar, {
       svg: ICON_SIDEBAR,
-      label: "\u76EE\u5F55",
+      label: t("\u76EE\u5F55", "Folders"),
       cls: "crisp-visual-sidebar-toggle",
       onClick: () => {
         this.sidebarCollapsed = this.sidebarVisible();
@@ -1877,7 +1892,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     this.scopeChipEl = search.createDiv({ cls: "crisp-visual-scope-chip" });
     this.searchInput = search.createEl("input", {
       type: "search",
-      attr: { placeholder: "\u641C\u7D22\u540D\u79F0\u3001\u6807\u7B7E\u3001\u6587\u5B57", spellcheck: "false" }
+      attr: { placeholder: t("\u641C\u7D22\u540D\u79F0\u3001\u6807\u7B7E\u3001\u6587\u5B57", "Search name, tag, text"), spellcheck: "false" }
     });
     this.searchInput.value = this.filters.query;
     this.searchInput.addEventListener("input", () => {
@@ -1894,7 +1909,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     const tools = bar.createDiv({ cls: "crisp-visual-tools" });
     this.filterButton = this.iconButton(tools, {
       icon: "sliders-horizontal",
-      label: "\u7B5B\u9009",
+      label: t("\u7B5B\u9009", "Filter"),
       cls: "crisp-visual-filter-toggle",
       onClick: () => {
         this.filterPanelOpen = !this.filterPanelOpen;
@@ -1903,10 +1918,10 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
       }
     });
     this.filterBadge = this.filterButton.createSpan({ cls: "crisp-visual-badge-count" });
-    this.iconButton(tools, { svg: ICON_PASTE, label: "\u4ECE\u526A\u8D34\u677F\u5BFC\u5165", onClick: () => this.importFromClipboard() });
+    this.iconButton(tools, { svg: ICON_PASTE, label: t("\u4ECE\u526A\u8D34\u677F\u5BFC\u5165", "Import from clipboard"), onClick: () => this.importFromClipboard() });
     const gray = this.iconButton(tools, {
       svg: ICON_GRAYSCALE,
-      label: "\u9ED1\u767D",
+      label: t("\u9ED1\u767D", "Grayscale"),
       cls: this.grayscale ? "is-active" : "",
       onClick: () => {
         this.grayscale = !this.grayscale;
@@ -1916,7 +1931,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     });
     const shuffleBtn = this.iconButton(tools, {
       svg: ICON_SHUFFLE,
-      label: "\u968F\u673A\u987A\u5E8F",
+      label: t("\u968F\u673A\u987A\u5E8F", "Shuffle"),
       cls: this.shuffled ? "is-active" : "",
       onClick: () => {
         this.shuffled = this.shuffled ? null : shuffle(this.items);
@@ -1924,7 +1939,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
         this.setFilter({});
       }
     });
-    this.iconButton(tools, { svg: ICON_REFRESH, label: "\u91CD\u65B0\u626B\u63CF", onClick: () => this.refresh() });
+    this.iconButton(tools, { svg: ICON_REFRESH, label: t("\u91CD\u65B0\u626B\u63CF", "Rescan"), onClick: () => this.refresh() });
     const density = tools.createDiv({ cls: "crisp-visual-segmented", attr: { role: "radiogroup" } });
     for (const mode of ["compact", "standard", "large"]) {
       const btn = density.createEl("button", {
@@ -1960,12 +1975,12 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     chip.empty();
     let label = "";
     if (this.filters.tag) label = `#${this.filters.tag}`;
-    else if (this.filters.folderId === "uncategorized") label = "\u672A\u5206\u7C7B";
+    else if (this.filters.folderId === "uncategorized") label = t("\u672A\u5206\u7C7B", "Uncategorized");
     else if (this.filters.folderId !== "all") label = this.scanner.folderMap.get(this.filters.folderId)?.name || "";
     chip.toggleClass("is-hidden", !label);
     if (!label) return;
     chip.createSpan({ text: label });
-    const clear = chip.createEl("button", { attr: { "aria-label": "\u79FB\u9664" } });
+    const clear = chip.createEl("button", { attr: { "aria-label": t("\u79FB\u9664", "Remove") } });
     (0, import_obsidian4.setIcon)(clear, "x");
     clear.addEventListener("click", () => this.setFilter({ folderId: "all", tag: null }, { sidebar: true }));
   }
@@ -1998,7 +2013,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
       }
     }
     if (countPanelFilters(this.filters)) {
-      const clear = panel.createEl("button", { cls: "crisp-visual-text-btn crisp-visual-filter-clear", text: "\u6E05\u9664\u7B5B\u9009" });
+      const clear = panel.createEl("button", { cls: "crisp-visual-text-btn crisp-visual-filter-clear", text: t("\u6E05\u9664\u7B5B\u9009", "Clear filters") });
       clear.addEventListener("click", () => {
         this.setFilter({ color: "all", ratio: "all", star: "all", format: "all" });
         this.renderFilterPanel();
@@ -2043,7 +2058,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     if (this.sidebarCollapsed === true) return;
     const f = this.filters;
     this.navRow(sidebar, {
-      label: "\u5168\u90E8\u7D20\u6750",
+      label: t("\u5168\u90E8\u7D20\u6750", "All assets"),
       count: this.items.length,
       svg: ICON_ALL_ASSETS,
       active: f.folderId === "all" && !f.tag,
@@ -2051,7 +2066,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     });
     if (this.counts.uncategorized > 0) {
       this.navRow(sidebar, {
-        label: "\u672A\u5206\u7C7B",
+        label: t("\u672A\u5206\u7C7B", "Uncategorized"),
         count: this.counts.uncategorized,
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
         active: f.folderId === "uncategorized",
@@ -2059,7 +2074,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
       });
     }
     if (this.scanner.folders.length) {
-      sidebar.createDiv({ cls: "crisp-visual-nav-heading", text: "\u76EE\u5F55" });
+      sidebar.createDiv({ cls: "crisp-visual-nav-heading", text: t("\u76EE\u5F55", "Folders") });
       const walk = (list, depth) => {
         for (const folder of list) {
           const hasChildren = Array.isArray(folder.children) && folder.children.length > 0;
@@ -2090,7 +2105,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
       walk(this.scanner.folders, 0);
     }
     if (this.counts.tags.size) {
-      sidebar.createDiv({ cls: "crisp-visual-nav-heading", text: "\u6807\u7B7E" });
+      sidebar.createDiv({ cls: "crisp-visual-nav-heading", text: t("\u6807\u7B7E", "Tags") });
       const tags = [...this.counts.tags.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       for (const [tag, count] of tags) {
         const { left } = this.navRow(sidebar, {
@@ -2122,17 +2137,17 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
       gallery.empty();
       const empty = gallery.createDiv({ cls: "crisp-visual-empty" });
       if (this.loading) {
-        empty.createDiv({ cls: "crisp-visual-empty-title", text: "\u6B63\u5728\u8BFB\u53D6\u7D20\u6750\u5E93\u2026" });
+        empty.createDiv({ cls: "crisp-visual-empty-title", text: t("\u6B63\u5728\u8BFB\u53D6\u7D20\u6750\u5E93\u2026", "Reading asset library\u2026") });
         return;
       }
       if (!this.items.length) {
-        empty.createDiv({ cls: "crisp-visual-empty-title", text: "\u7D20\u6750\u5E93\u662F\u7A7A\u7684" });
-        empty.createDiv({ cls: "crisp-visual-empty-hint", text: "\u5728\u8FD9\u91CC\u7C98\u8D34\u6216\u62D6\u5165\u56FE\u7247\u5373\u53EF\u5BFC\u5165\u3002" });
+        empty.createDiv({ cls: "crisp-visual-empty-title", text: t("\u7D20\u6750\u5E93\u662F\u7A7A\u7684", "The asset library is empty") });
+        empty.createDiv({ cls: "crisp-visual-empty-hint", text: t("\u5728\u8FD9\u91CC\u7C98\u8D34\u6216\u62D6\u5165\u56FE\u7247\u5373\u53EF\u5BFC\u5165\u3002", "Paste or drop images here to import them.") });
         return;
       }
-      empty.createDiv({ cls: "crisp-visual-empty-title", text: "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u7D20\u6750" });
+      empty.createDiv({ cls: "crisp-visual-empty-title", text: t("\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u7D20\u6750", "No matching assets") });
       if (hasAnyFilter(this.filters)) {
-        const reset = empty.createEl("button", { cls: "mod-cta", text: "\u6E05\u9664\u5168\u90E8\u7B5B\u9009" });
+        const reset = empty.createEl("button", { cls: "mod-cta", text: t("\u6E05\u9664\u5168\u90E8\u7B5B\u9009", "Clear all filters") });
         reset.addEventListener("click", () => this.resetFilters());
       }
       return;
@@ -2147,21 +2162,21 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
   renderSetup(gallery) {
     const empty = gallery.createDiv({ cls: "crisp-visual-empty" });
     empty.createDiv({ cls: "crisp-visual-empty-icon" }).innerHTML = ICON_ALL_ASSETS;
-    empty.createDiv({ cls: "crisp-visual-empty-title", text: "\u8FDE\u63A5 Eagle \u7D20\u6750\u5E93" });
+    empty.createDiv({ cls: "crisp-visual-empty-title", text: t("\u8FDE\u63A5 Eagle \u7D20\u6750\u5E93", "Connect an Eagle library") });
     const actions = empty.createDiv({ cls: "crisp-visual-empty-actions" });
-    const detect = actions.createEl("button", { cls: "mod-cta", text: "\u81EA\u52A8\u67E5\u627E" });
+    const detect = actions.createEl("button", { cls: "mod-cta", text: t("\u81EA\u52A8\u67E5\u627E", "Auto-detect") });
     detect.addEventListener("click", async () => {
       const found = discoverEagleLibraryPath(this.app);
       if (!found) {
-        new import_obsidian4.Notice("\u6CA1\u6709\u627E\u5230 Eagle \u7D20\u6750\u5E93\uFF0C\u8BF7\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u8DEF\u5F84");
+        new import_obsidian4.Notice(t("\u6CA1\u6709\u627E\u5230 Eagle \u7D20\u6750\u5E93\uFF0C\u8BF7\u5728\u8BBE\u7F6E\u91CC\u586B\u5199\u8DEF\u5F84", "No Eagle library found. Enter the path in settings"));
         return;
       }
       this.plugin.settings.mediaRoot = found;
       await this.plugin.saveSettings();
-      new import_obsidian4.Notice(`\u5DF2\u8FDE\u63A5\u7D20\u6750\u5E93\uFF1A${import_path7.default.basename(import_path7.default.dirname(found))}`);
+      new import_obsidian4.Notice(t(`\u5DF2\u8FDE\u63A5\u7D20\u6750\u5E93\uFF1A${import_path7.default.basename(import_path7.default.dirname(found))}`, `Connected to library: ${import_path7.default.basename(import_path7.default.dirname(found))}`));
       await this.refresh();
     });
-    const settings = actions.createEl("button", { text: "\u6253\u5F00\u8BBE\u7F6E" });
+    const settings = actions.createEl("button", { text: t("\u6253\u5F00\u8BBE\u7F6E", "Open settings") });
     settings.addEventListener("click", () => {
       this.app.setting?.open?.();
       this.app.setting?.openTabById?.(this.plugin.manifest.id);
@@ -2180,8 +2195,8 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
     if (item.star > 0) badges.createSpan({ cls: "crisp-visual-badge is-star", text: "\u2605".repeat(item.star) });
     const actions = frame.createDiv({ cls: "crisp-visual-card-actions" });
     for (const [svg, label, run] of [
-      [ICON_INSERT_NOTE, "\u63D2\u5165\u5230\u7B14\u8BB0", () => this.insertToNote(item)],
-      [ICON_OPEN_EAGLE, "\u5728 Eagle \u4E2D\u6253\u5F00", () => window.open(item.eagleUri)]
+      [ICON_INSERT_NOTE, t("\u63D2\u5165\u5230\u7B14\u8BB0", "Insert into note"), () => this.insertToNote(item)],
+      [ICON_OPEN_EAGLE, t("\u5728 Eagle \u4E2D\u6253\u5F00", "Open in Eagle"), () => window.open(item.eagleUri)]
     ]) {
       const btn = actions.createEl("button", { cls: "crisp-visual-card-action", attr: { "aria-label": label, "data-tooltip-position": "top" } });
       btn.innerHTML = svg;
@@ -2220,7 +2235,7 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
   }
   insertSyntax(item) {
     if (!visualEntitled(this.plugin)) {
-      new import_obsidian4.Notice("\u8BF7\u5148\u6FC0\u6D3B Crisp Visual");
+      new import_obsidian4.Notice(t("\u8BF7\u5148\u6FC0\u6D3B Crisp Visual", "Activate Crisp Visual first"));
       return "";
     }
     return buildInsertSyntax(item, this.plugin.settings.insertFormat);
@@ -2234,11 +2249,11 @@ var CrispVisualView = class extends import_obsidian4.ItemView {
       target.editor.replaceSelection(`
 ${syntax}
 `);
-      new import_obsidian4.Notice(target.file ? `\u5DF2\u63D2\u5165\u5230\u300C${target.file.basename}\u300D` : "\u5DF2\u63D2\u5165\u5230\u7B14\u8BB0");
+      new import_obsidian4.Notice(target.file ? t(`\u5DF2\u63D2\u5165\u5230\u300C${target.file.basename}\u300D`, `Inserted into "${target.file.basename}"`) : t("\u5DF2\u63D2\u5165\u5230\u7B14\u8BB0", "Inserted into note"));
       return true;
     }
     void navigator.clipboard.writeText(syntax);
-    new import_obsidian4.Notice("\u6CA1\u6709\u6253\u5F00\u7684\u7B14\u8BB0\uFF0C\u5DF2\u590D\u5236 Markdown");
+    new import_obsidian4.Notice(t("\u6CA1\u6709\u6253\u5F00\u7684\u7B14\u8BB0\uFF0C\u5DF2\u590D\u5236 Markdown", "No note is open. Markdown copied"));
     return true;
   }
   async copyText(text, message) {
@@ -2247,24 +2262,24 @@ ${syntax}
   }
   showContextMenu(event, item) {
     const menu = new import_obsidian4.Menu();
-    menu.addItem((i) => i.setTitle("\u63D2\u5165\u5230\u7B14\u8BB0").setIcon("image-plus").onClick(() => this.insertToNote(item)));
-    menu.addItem((i) => i.setTitle("\u5199\u5165\u5F53\u524D\u7B14\u8BB0\u5C5E\u6027").setIcon("pin").onClick(() => this.bindToActiveNote(item)));
+    menu.addItem((i) => i.setTitle(t("\u63D2\u5165\u5230\u7B14\u8BB0", "Insert into note")).setIcon("image-plus").onClick(() => this.insertToNote(item)));
+    menu.addItem((i) => i.setTitle(t("\u5199\u5165\u5F53\u524D\u7B14\u8BB0\u5C5E\u6027", "Write to active note properties")).setIcon("pin").onClick(() => this.bindToActiveNote(item)));
     if (ocrSupported()) {
-      menu.addItem((i) => i.setTitle(item.ocrText ? "\u91CD\u65B0\u8BC6\u522B\u6587\u5B57" : "\u8BC6\u522B\u6587\u5B57").setIcon("scan-text").onClick(() => this.recognize(item)));
+      menu.addItem((i) => i.setTitle(item.ocrText ? t("\u91CD\u65B0\u8BC6\u522B\u6587\u5B57", "Recognize text again") : t("\u8BC6\u522B\u6587\u5B57", "Recognize text")).setIcon("scan-text").onClick(() => this.recognize(item)));
     }
     menu.addSeparator();
-    menu.addItem((i) => i.setTitle("\u590D\u5236 Markdown").setIcon("link").onClick(() => {
+    menu.addItem((i) => i.setTitle(t("\u590D\u5236 Markdown", "Copy Markdown")).setIcon("link").onClick(() => {
       const syntax = this.insertSyntax(item);
-      if (syntax) void this.copyText(syntax, "\u5DF2\u590D\u5236 Markdown");
+      if (syntax) void this.copyText(syntax, t("\u5DF2\u590D\u5236 Markdown", "Markdown copied"));
     }));
-    menu.addItem((i) => i.setTitle("\u590D\u5236 Eagle \u94FE\u63A5").setIcon("external-link").onClick(() => {
-      if (this.insertSyntax(item)) void this.copyText(item.eagleUri, "\u5DF2\u590D\u5236 Eagle \u94FE\u63A5");
+    menu.addItem((i) => i.setTitle(t("\u590D\u5236 Eagle \u94FE\u63A5", "Copy Eagle link")).setIcon("external-link").onClick(() => {
+      if (this.insertSyntax(item)) void this.copyText(item.eagleUri, t("\u5DF2\u590D\u5236 Eagle \u94FE\u63A5", "Eagle link copied"));
     }));
     if (this.anksRawAvailable()) {
-      menu.addItem((i) => i.setTitle("\u751F\u6210 RAW \u5361\u7247").setIcon("file-plus").onClick(() => this.createRawCard(item)));
+      menu.addItem((i) => i.setTitle(t("\u751F\u6210 RAW \u5361\u7247", "Create RAW card")).setIcon("file-plus").onClick(() => this.createRawCard(item)));
     }
     menu.addSeparator();
-    menu.addItem((i) => i.setTitle(import_obsidian4.Platform.isMacOS ? "\u5728\u8BBF\u8FBE\u4E2D\u663E\u793A" : "\u5728\u6587\u4EF6\u5939\u4E2D\u663E\u793A").setIcon("folder").onClick(() => {
+    menu.addItem((i) => i.setTitle(import_obsidian4.Platform.isMacOS ? t("\u5728\u8BBF\u8FBE\u4E2D\u663E\u793A", "Reveal in Finder") : t("\u5728\u6587\u4EF6\u5939\u4E2D\u663E\u793A", "Show in folder")).setIcon("folder").onClick(() => {
       require("electron").shell.showItemInFolder(item.filePath);
     }));
     menu.showAtMouseEvent(event);
@@ -2273,7 +2288,7 @@ ${syntax}
     if (!visualEntitled(this.plugin)) return false;
     const ok = await this.scanner.updateItemStar(item, star);
     if (!ok) {
-      new import_obsidian4.Notice("\u8BC4\u5206\u6CA1\u6709\u4FDD\u5B58\uFF0C\u7D20\u6750\u7684 metadata.json \u65E0\u6CD5\u5199\u5165");
+      new import_obsidian4.Notice(t("\u8BC4\u5206\u6CA1\u6709\u4FDD\u5B58\uFF0C\u7D20\u6750\u7684 metadata.json \u65E0\u6CD5\u5199\u5165", "Rating not saved: the asset metadata.json could not be written"));
       return false;
     }
     this.applyFilters();
@@ -2283,27 +2298,27 @@ ${syntax}
   async recognize(item) {
     if (!visualEntitled(this.plugin)) return null;
     const text = await this.scanner.runOCR(item);
-    if (text === null) new import_obsidian4.Notice("\u6587\u5B57\u8BC6\u522B\u4E0D\u53EF\u7528");
-    else if (!text) new import_obsidian4.Notice("\u6CA1\u6709\u8BC6\u522B\u5230\u6587\u5B57");
-    else new import_obsidian4.Notice(`\u5DF2\u8BC6\u522B ${text.length} \u4E2A\u5B57`);
+    if (text === null) new import_obsidian4.Notice(t("\u6587\u5B57\u8BC6\u522B\u4E0D\u53EF\u7528", "Text recognition is unavailable"));
+    else if (!text) new import_obsidian4.Notice(t("\u6CA1\u6709\u8BC6\u522B\u5230\u6587\u5B57", "No text recognized"));
+    else new import_obsidian4.Notice(t(`\u5DF2\u8BC6\u522B ${text.length} \u4E2A\u5B57`, `Recognized ${text.length} character(s)`));
     return text;
   }
   async bindToActiveNote(item) {
     if (!visualEntitled(this.plugin)) return;
     const file = findTargetEditor(this.app)?.file || this.app.workspace.getActiveFile();
     if (!file) {
-      new import_obsidian4.Notice("\u8BF7\u5148\u6253\u5F00\u4E00\u7BC7\u7B14\u8BB0");
+      new import_obsidian4.Notice(t("\u8BF7\u5148\u6253\u5F00\u4E00\u7BC7\u7B14\u8BB0", "Open a note first"));
       return;
     }
     try {
       let added = false;
       await this.app.fileManager.processFrontMatter(file, (frontmatter) => {
-        if (!visualEntitled(this.plugin)) throw new Error("\u6388\u6743\u5DF2\u5931\u6548\uFF0C\u672A\u4FEE\u6539\u7B14\u8BB0");
+        if (!visualEntitled(this.plugin)) throw new Error(t("\u6388\u6743\u5DF2\u5931\u6548\uFF0C\u672A\u4FEE\u6539\u7B14\u8BB0", "License is no longer valid. The note was not changed"));
         added = upsertEagleItem(frontmatter, item);
       });
-      new import_obsidian4.Notice(added ? `\u5DF2\u5199\u5165\u300C${file.basename}\u300D\u7684 eagle \u5C5E\u6027` : `\u300C${file.basename}\u300D\u5DF2\u5305\u542B\u8FD9\u5F20\u7D20\u6750`);
+      new import_obsidian4.Notice(added ? t(`\u5DF2\u5199\u5165\u300C${file.basename}\u300D\u7684 eagle \u5C5E\u6027`, `Wrote eagle property to "${file.basename}"`) : t(`\u300C${file.basename}\u300D\u5DF2\u5305\u542B\u8FD9\u5F20\u7D20\u6750`, `"${file.basename}" already contains this asset`));
     } catch (e) {
-      new import_obsidian4.Notice(`\u5199\u5165\u5931\u8D25\uFF1A${e.message}`);
+      new import_obsidian4.Notice(t(`\u5199\u5165\u5931\u8D25\uFF1A${e.message}`, `Write failed: ${e.message}`));
     }
   }
   async createRawCard(item) {
@@ -2311,10 +2326,10 @@ ${syntax}
     const cardId = rawCardId(item);
     try {
       const result = await createVaultFileIfMissing(this.app.vault, `${ANKS_RAW_INBOX}/${cardId}.md`, buildRawCardContent(item));
-      new import_obsidian4.Notice(result.created ? `\u5DF2\u751F\u6210 ${cardId}` : `${cardId} \u5DF2\u5B58\u5728\uFF0C\u672A\u8986\u76D6`);
+      new import_obsidian4.Notice(result.created ? t(`\u5DF2\u751F\u6210 ${cardId}`, `Created ${cardId}`) : t(`${cardId} \u5DF2\u5B58\u5728\uFF0C\u672A\u8986\u76D6`, `${cardId} already exists and was not overwritten`));
       await this.app.workspace.getLeaf("tab").openFile(result.file);
     } catch (err) {
-      new import_obsidian4.Notice(`\u751F\u6210\u5361\u7247\u5931\u8D25\uFF1A${err.message}`);
+      new import_obsidian4.Notice(t(`\u751F\u6210\u5361\u7247\u5931\u8D25\uFF1A${err.message}`, `Failed to create card: ${err.message}`));
     }
   }
   // ---------- import ----------
@@ -2324,7 +2339,7 @@ ${syntax}
       return;
     }
     if (!this.mediaRootReady()) {
-      new import_obsidian4.Notice("\u8BF7\u5148\u8FDE\u63A5 Eagle \u7D20\u6750\u5E93");
+      new import_obsidian4.Notice(t("\u8BF7\u5148\u8FDE\u63A5 Eagle \u7D20\u6750\u5E93", "Connect an Eagle library first"));
       return;
     }
     const imported = [];
@@ -2332,11 +2347,11 @@ ${syntax}
       try {
         imported.push(await this.scanner.ingestBuffer(image.buffer, image.name, this.filters.folderId, image.ext));
       } catch (err) {
-        new import_obsidian4.Notice(`\u5BFC\u5165\u5931\u8D25\uFF1A${err.message}`);
+        new import_obsidian4.Notice(t(`\u5BFC\u5165\u5931\u8D25\uFF1A${err.message}`, `Import failed: ${err.message}`));
       }
     }
     if (!imported.length) return;
-    new import_obsidian4.Notice(imported.length === 1 ? `\u5DF2\u5BFC\u5165\u300C${imported[0].name}\u300D` : `\u5DF2\u5BFC\u5165 ${imported.length} \u5F20\u56FE\u7247`);
+    new import_obsidian4.Notice(imported.length === 1 ? t(`\u5DF2\u5BFC\u5165\u300C${imported[0].name}\u300D`, `Imported "${imported[0].name}"`) : t(`\u5DF2\u5BFC\u5165 ${imported.length} \u5F20\u56FE\u7247`, `Imported ${imported.length} images`));
     await this.refresh(true);
     if (ocrSupported()) {
       for (const result of imported) {
@@ -2348,7 +2363,7 @@ ${syntax}
   async importFromClipboard() {
     const image = await readClipboardImage();
     if (!image) {
-      new import_obsidian4.Notice("\u526A\u8D34\u677F\u91CC\u6CA1\u6709\u56FE\u7247");
+      new import_obsidian4.Notice(t("\u526A\u8D34\u677F\u91CC\u6CA1\u6709\u56FE\u7247", "No image in the clipboard"));
       return;
     }
     await this.ingest([{ ...image, name: "" }]);
@@ -2399,11 +2414,11 @@ var CrispVisualPlugin = class extends import_obsidian5.Plugin {
     if (raw !== void 0) return;
     const result = await preserveUnreadableData(this.app?.vault?.adapter, `${this.manifest?.dir}/data.json`);
     if (result.state === "preserved") {
-      new import_obsidian5.Notice(`Crisp Visual \u7684\u8BBE\u7F6E\u6587\u4EF6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u5DF2\u5907\u4EFD\u4E3A ${result.backupPath.split("/").pop()} \u5E76\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E\u3002`, 12e3);
+      new import_obsidian5.Notice(t(`Crisp Visual \u7684\u8BBE\u7F6E\u6587\u4EF6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u5DF2\u5907\u4EFD\u4E3A ${result.backupPath.split("/").pop()} \u5E76\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E\u3002`, `Crisp Visual could not read its settings file. It was backed up as ${result.backupPath.split("/").pop()} and defaults were restored.`), 12e3);
     } else if (result.state === "failed") {
       this.dataWriteBlocked = true;
       console.error("Crisp Visual could not back up unreadable data.json", result.error);
-      new import_obsidian5.Notice("Crisp Visual \u7684\u8BBE\u7F6E\u6587\u4EF6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u4E5F\u65E0\u6CD5\u5907\u4EFD\u3002\u4E3A\u4FDD\u62A4\u539F\u6587\u4EF6\uFF0C\u672C\u6B21\u8FD0\u884C\u4E0D\u4F1A\u4FDD\u5B58\u8BBE\u7F6E\u3002", 0);
+      new import_obsidian5.Notice(t("Crisp Visual \u7684\u8BBE\u7F6E\u6587\u4EF6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u4E5F\u65E0\u6CD5\u5907\u4EFD\u3002\u4E3A\u4FDD\u62A4\u539F\u6587\u4EF6\uFF0C\u672C\u6B21\u8FD0\u884C\u4E0D\u4F1A\u4FDD\u5B58\u8BBE\u7F6E\u3002", "Crisp Visual could not read or back up its settings file. To protect the original file, settings will not be saved this session."), 0);
     }
   }
   async onload() {
@@ -2415,12 +2430,12 @@ var CrispVisualPlugin = class extends import_obsidian5.Plugin {
     this.addRibbonIcon("crisp-visual-icon", "Crisp Visual", () => this.activateView());
     this.addCommand({
       id: "open-crisp-visual-gallery",
-      name: "\u6253\u5F00\u89C6\u89C9\u8D44\u4EA7\u753B\u5ECA",
+      name: t("\u6253\u5F00\u89C6\u89C9\u8D44\u4EA7\u753B\u5ECA", "Open visual asset gallery"),
       callback: () => this.activateView()
     });
     this.addCommand({
       id: "crisp-visual-paste-clipboard",
-      name: "\u4ECE\u7CFB\u7EDF\u526A\u8D34\u677F\u5FEB\u901F\u5BFC\u5165\u56FE\u7247\u7D20\u6750",
+      name: t("\u4ECE\u7CFB\u7EDF\u526A\u8D34\u677F\u5FEB\u901F\u5BFC\u5165\u56FE\u7247\u7D20\u6750", "Import image from clipboard"),
       callback: async () => {
         const view = await this.activateView();
         await view?.importFromClipboard?.();

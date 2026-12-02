@@ -4,6 +4,7 @@ import { Modal, Notice, requestUrl } from 'obsidian';
 import fs from 'fs';
 import path from 'path';
 import { CRISP_VISUAL_VIEW_TYPE } from './constants.js';
+import { t } from './i18n.js';
 
 // Crisp Licensing Engine (Ed25519 & Cloudflare Device Verification)
 const CRISP_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
@@ -66,7 +67,7 @@ function visualSubtleTrusted() {
 async function importEd25519PublicKey(pem) {
   const subtle = VISUAL_SUBTLE;
   if (!subtle) {
-    throw new Error("当前 Obsidian 环境不支持 WebCrypto Ed25519");
+    throw new Error(t("当前 Obsidian 环境不支持 WebCrypto Ed25519", "WebCrypto Ed25519 is not supported in this Obsidian environment"));
   }
   const pemContents = pem
     .replace("-----BEGIN PUBLIC KEY-----", "")
@@ -148,33 +149,33 @@ async function discoverVaultCrispLicense(app) {
 
 async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", app = null, windowObj = window, options = {}) {
   const trimmed = normalizeLicenseCode(licenseCode);
-  if (!trimmed) return { valid: false, reason: "授权码为空" };
+  if (!trimmed) return { valid: false, reason: t("授权码为空", "License key is empty") };
   const parts = trimmed.split(".");
-  if (parts.length !== 2) return { valid: false, reason: "授权码格式无效" };
+  if (parts.length !== 2) return { valid: false, reason: t("授权码格式无效", "Invalid license key format") };
   const [payloadBase64, signatureBase64] = parts;
   try {
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadBase64));
     const payload = JSON.parse(payloadJson);
     if (!payload || typeof payload !== "object") {
-      return { valid: false, reason: "授权数据无效" };
+      return { valid: false, reason: t("授权数据无效", "Invalid license data") };
     }
     if (!CRISP_LICENSE_PRODUCTS.includes(payload.product)) {
-      return { valid: false, reason: "授权码不属于 Crisp 系列插件" };
+      return { valid: false, reason: t("授权码不属于 Crisp 系列插件", "This license key does not belong to a Crisp plugin") };
     }
     const features = Array.isArray(payload.features) ? payload.features : [];
     if (!features.includes("all") && !features.includes(targetPluginId)) {
-      return { valid: false, reason: `该授权码未包含 ${targetPluginId} 权限` };
+      return { valid: false, reason: t(`该授权码未包含 ${targetPluginId} 权限`, `This license key does not include ${targetPluginId}`) };
     }
     if (payload.expiresAt) {
       const expiresAt = new Date(payload.expiresAt).getTime();
       if (!Number.isFinite(expiresAt)) {
-        return { valid: false, reason: "授权到期时间无效" };
+        return { valid: false, reason: t("授权到期时间无效", "Invalid license expiry date") };
       }
       if (expiresAt < Date.now()) {
-        return { valid: false, reason: `授权已于 ${String(payload.expiresAt).split("T")[0]} 到期` };
+        return { valid: false, reason: t(`授权已于 ${String(payload.expiresAt).split("T")[0]} 到期`, `License expired on ${String(payload.expiresAt).split("T")[0]}`) };
       }
     }
-    if (!(await visualSubtleTrusted())) return { valid: false, reason: "当前环境无法验证签名" };
+    if (!(await visualSubtleTrusted())) return { valid: false, reason: t("当前环境无法验证签名", "Cannot verify the signature in this environment") };
     const publicKey = await importEd25519PublicKey(CRISP_PUBLIC_KEY_PEM);
     const isValid = await VISUAL_SUBTLE.verify(
       "Ed25519",
@@ -182,7 +183,7 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", a
       base64UrlToUint8Array(signatureBase64),
       new TextEncoder().encode(payloadBase64)
     );
-    if (isValid !== true) return { valid: false, reason: "授权签名无效" };
+    if (isValid !== true) return { valid: false, reason: t("授权签名无效", "License signature is invalid") };
     if (options.skipOnline) return { valid: true, payload, source: "offline" };
 
     try {
@@ -219,7 +220,7 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", a
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || "授权已被服务端拒绝或设备数已达上限"
+          reason: cloudResult?.reason || t("授权已被服务端拒绝或设备数已达上限", "The server rejected this license or the device limit has been reached")
         };
       }
 
@@ -233,12 +234,12 @@ async function verifyLicenseCode(licenseCode, targetPluginId = "crisp-visual", a
         console.warn(`[Crisp Visual] License server unavailable (status ${res.status}), offline fallback`);
       }
     } catch (netErr) {
-      return { valid: true, payload, message: "离线验证成功", source: "offline" };
+      return { valid: true, payload, message: t("离线验证成功", "Verified offline"), source: "offline" };
     }
 
-    return { valid: true, payload, message: "离线验证成功", source: "offline" };
+    return { valid: true, payload, message: t("离线验证成功", "Verified offline"), source: "offline" };
   } catch (e) {
-    return { valid: false, reason: `解析授权码失败: ${e.message}` };
+    return { valid: false, reason: t(`解析授权码失败: ${e.message}`, `Failed to parse license key: ${e.message}`) };
   }
 }
 
@@ -253,7 +254,7 @@ function visualManagerActive(manager) {
   if (!state) return false;
   if (state.expiry === null || state.expiry > Date.now()) return true;
   VISUAL_LICENSE_STATE.delete(manager);
-  manager.status = { valid: false, reason: "授权已到期，请重新激活" };
+  manager.status = { valid: false, reason: t("授权已到期，请重新激活", "License expired. Please activate again") };
   return false;
 }
 
@@ -302,7 +303,7 @@ class CrispVisualLicenseManager {
   constructor(app, plugin) {
     this.app = app;
     this.plugin = plugin;
-    this.status = { valid: false, reason: "尚未验证" };
+    this.status = { valid: false, reason: t("尚未验证", "Not verified yet") };
 
     this.verificationId = 0;
     this.backgroundVerification = null;
@@ -321,7 +322,7 @@ class CrispVisualLicenseManager {
     const id = ++this.verificationId;
     const code = normalizeLicenseCode(this.plugin.settings?.licenseCode) || (await discoverVaultCrispLicense(this.app)) || "";
     const result = await verifyLicenseCode(code, "crisp-visual", this.app, window, { skipOnline: true });
-    if (id !== this.verificationId) return { valid: false, reason: "授权校验已被更新" };
+    if (id !== this.verificationId) return { valid: false, reason: t("授权校验已被更新", "License check was superseded") };
     setVisualLicense(this, result);
     if (result.valid) {
       this.plugin.settings.licenseCode = code;
@@ -332,7 +333,7 @@ class CrispVisualLicenseManager {
 
   clear() {
     ++this.verificationId;
-    setVisualLicense(this, { valid: false, reason: "已手动清除激活" });
+    setVisualLicense(this, { valid: false, reason: t("已手动清除激活", "Activation cleared manually") });
     this.renderLicenseState();
   }
 
@@ -352,7 +353,7 @@ class CrispVisualLicenseManager {
       if (discovered) targetCode = discovered;
     }
     const result = await verifyLicenseCode(targetCode, "crisp-visual", this.app);
-    if (id !== this.verificationId) return { valid: false, reason: "授权校验已被更新" };
+    if (id !== this.verificationId) return { valid: false, reason: t("授权校验已被更新", "License check was superseded") };
     setVisualLicense(this, result);
     if (wasEntitled !== visualManagerActive(this)) this.renderLicenseState();
     if (result.valid) {
@@ -378,47 +379,47 @@ class CrispVisualActivationModal extends Modal {
     contentEl.empty();
     contentEl.addClass('crisp-visual-activation-modal');
 
-    contentEl.createEl('h2', { text: '激活 Crisp Visual', cls: 'crisp-visual-modal-title' });
+    contentEl.createEl('h2', { text: t('激活 Crisp Visual', 'Activate Crisp Visual'), cls: 'crisp-visual-modal-title' });
     contentEl.createEl('p', {
-      text: '输入 Crisp Suite 或 Crisp Visual 授权码。',
+      text: t('输入 Crisp Suite 或 Crisp Visual 授权码。', 'Enter a Crisp Suite or Crisp Visual license key.'),
       cls: 'crisp-visual-modal-desc'
     });
 
     const inputWrap = contentEl.createDiv({ cls: 'crisp-visual-modal-input-wrap' });
     const input = inputWrap.createEl('input', {
       type: 'password',
-      placeholder: '粘贴 Crisp 授权码 (xxxx.xxxx)...',
+      placeholder: t('粘贴 Crisp 授权码 (xxxx.xxxx)...', 'Paste Crisp license key (xxxx.xxxx)...'),
       cls: 'crisp-visual-modal-input'
     });
 
     const btnRow = contentEl.createDiv({ cls: 'crisp-visual-modal-actions' });
-    const activateBtn = btnRow.createEl('button', { text: '立即激活', cls: 'mod-cta' });
-    const cancelBtn = btnRow.createEl('button', { text: '取消' });
+    const activateBtn = btnRow.createEl('button', { text: t('立即激活', 'Activate'), cls: 'mod-cta' });
+    const cancelBtn = btnRow.createEl('button', { text: t('取消', 'Cancel') });
 
     cancelBtn.addEventListener('click', () => this.close());
     activateBtn.addEventListener('click', async () => {
       const code = normalizeLicenseCode(input.value);
       if (!code) {
-        new Notice('请输入有效的 Crisp 授权码');
+        new Notice(t('请输入有效的 Crisp 授权码', 'Enter a valid Crisp license key'));
         return;
       }
       activateBtn.setAttr('disabled', 'true');
-      activateBtn.setText('验证中...');
+      activateBtn.setText(t('验证中...', 'Verifying...'));
       const res = await this.plugin.activateLicense(code);
       if (res.valid) {
-        new Notice('Crisp Visual 已激活');
+        new Notice(t('Crisp Visual 已激活', 'Crisp Visual activated'));
         this.close();
         if (this.onActivated) this.onActivated();
       } else {
         activateBtn.removeAttribute('disabled');
-        activateBtn.setText('立即激活');
-        new Notice(`激活失败：${res.reason || '授权码无效'}`);
+        activateBtn.setText(t('立即激活', 'Activate'));
+        new Notice(t(`激活失败：${res.reason || '授权码无效'}`, `Activation failed: ${res.reason || 'Invalid license key'}`));
       }
     });
 
     const buyLink = contentEl.createEl('div', { cls: 'crisp-visual-modal-footer' });
-    buyLink.createSpan({ text: '一码激活全部 Crisp 插件' });
-    buyLink.createEl('a', { text: '前往小红书 letschips 获取', href: 'https://xhslink.cn/m/3MwtKu4822b', attr: { target: '_blank', rel: 'noopener noreferrer' } });
+    buyLink.createSpan({ text: t('一码激活全部 Crisp 插件', 'One key activates all Crisp plugins') });
+    buyLink.createEl('a', { text: t('前往小红书 letschips 获取', 'Get it from letschips on Xiaohongshu'), href: 'https://xhslink.cn/m/3MwtKu4822b', attr: { target: '_blank', rel: 'noopener noreferrer' } });
   }
 
   onClose() {
