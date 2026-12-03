@@ -70,16 +70,9 @@ Without a valid activation, the gallery shows only an activation card and does n
 
 Valid signed licenses retain offline fallback. Server-side revocation and device limits cannot be checked while offline.
 
-## 🛠 Development
+## 🛠 OCR helper
 
-Source lives in `src/`; `main.js` is generated.
-
-```bash
-npm install
-npm run build      # src/ -> main.js (embeds native/vision_ocr)
-npm run check      # build, unit tests, license tests, library e2e
-npm run build:ocr  # rebuild native/vision_ocr (universal) after editing the Swift source
-```
+`native/` holds the Swift source and build script of the macOS Vision OCR helper that ships inside `main.js`, so what runs on your machine can be audited.
 
 ## 🔒 Privacy & Software Policy
 
