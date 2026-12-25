@@ -17,6 +17,7 @@ Part of the **Crisp Series** for Obsidian by [letschips](https://github.com/lets
 - 🏷️ **Dynamic Sidebar Tag Navigator**: Aggregates all tags across your asset library for fast one-click filtering.
 - 🔬 **Inspector**: Press `←` / `→` to move through the current results, `Esc` to close. Click a color swatch to copy its HEX code; set star ratings in place.
 - 📝 **Notes**: Drag images into notes, or insert them at the cursor of the note you used last. Assets can also be recorded in a note's `eagle` property.
+- 🔗 **Link Repair**: When an asset is renamed in Eagle, notes that show it get a reminder. Review the list, then repair the image links. Also available as the command **Repair broken image links**.
 - 💎 **ANKS RAW Cards (optional)**: In vaults that use ANKS (`Topics/self-media/raw/inbox` exists), generate `RAW-YYYYMMDD-<id>.md` cards linked back to Eagle. Other vaults never see this option.
 
 ---

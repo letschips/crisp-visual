@@ -970,6 +970,26 @@ body.is-translucent .workspace-leaf-content[data-type="crisp-visual-view"] .cris
 .crisp-visual-path-status.is-warn { color: var(--text-warning); }
 .crisp-visual-path-status.is-error { color: var(--text-error); }
 
+/* Repair image links */
+.crisp-visual-relink-list {
+  max-height: 40vh;
+  margin: 0 0 12px;
+  overflow-y: auto;
+}
+
+.crisp-visual-relink-note { padding: 8px 0; }
+.crisp-visual-relink-note + .crisp-visual-relink-note { border-top: 1px solid var(--background-modifier-border); }
+.crisp-visual-relink-path { overflow-wrap: anywhere; }
+
+.crisp-visual-relink-change {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.crisp-visual-relink-warning { color: var(--text-warning); }
+
 /* Brand header (logo, name, slogan) shared by all Crisp settings pages */
 .crisp-brand-header {
   display: flex;
