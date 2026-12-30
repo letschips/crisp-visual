@@ -69,7 +69,7 @@ Part of the **Crisp Series** for Obsidian by [letschips](https://github.com/lets
 
 Without a valid activation, the gallery shows only an activation card and does not scan or watch the asset library. Browsing, search, import, note insertion, drag export, link copying, OCR, rating changes, topic binding, and RAW-card creation require activation.
 
-Valid signed licenses retain offline fallback. Server-side revocation, seat counts, and device warnings cannot be checked while offline.
+The first activation needs an internet connection. After that, this device works offline for up to 45 days, and going online once renews it. Server-side revocation, seat counts, and device warnings cannot be checked while offline.
 
 ## 🛠 OCR helper
 
